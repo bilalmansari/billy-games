@@ -1,0 +1,13 @@
+{
+  "name": "five-dots",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny 3D browser reflex game built with Three.js: catch five shrinking black dots before ten get away.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  }
+}

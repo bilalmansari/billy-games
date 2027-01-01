@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="The Billy Games arcade: Five Dots, a glossy 3D reflex game, and Endless Riding, an endless mountain race built with Three.js.">
+  <title>Five Dots · Billy Games</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='32%25' cy='25%25' r='80%25'%3E%3Cstop offset='0' stop-color='%233d3d3d'/%3E%3Cstop offset='.45' stop-color='%230b0b0b'/%3E%3Cstop offset='1' stop-color='%23000'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='20' r='5'/%3E%3Ccircle cx='44' cy='20' r='5'/%3E%3Ccircle cx='32' cy='32' r='5'/%3E%3Ccircle cx='20' cy='44' r='5'/%3E%3Ccircle cx='44' cy='44' r='5'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="riding.css">
+  <link rel="modulepreload" href="/node_modules/three/build/three.module.js">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="game.js"></script>
+  <script type="module" src="riding.js"></script>
+  <script type="module" src="nav.js"></script>
+</head>
+<body>
+  <header class="site-nav">
+    <div class="site-brand" aria-label="Billy Games arcade">
+      <span class="site-brand-mark" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i>
+      </span>
+      <span class="site-brand-name" aria-hidden="true">Billy Games</span>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Games">
+      <button class="nav-tab is-active" id="tab-five-dots" type="button" role="tab" aria-selected="true" aria-controls="view-five-dots" data-mode="dots">Five Dots</button>
+      <button class="nav-tab" id="tab-endless-riding" type="button" role="tab" aria-selected="false" aria-controls="view-endless-riding" data-mode="riding" tabindex="-1">
+        <span class="nav-tab-dot" aria-hidden="true"></span>
+        Endless Riding
+      </button>
+    </nav>
+
+    <span class="site-nav-note" aria-hidden="true">3D Arcade</span>
+  </header>
+
+  <section class="mode-view dots-view" id="view-five-dots" role="tabpanel" aria-labelledby="tab-five-dots">
+    <div class="app" id="app">
+      <header class="topbar" aria-label="Scoreboard">
+        <div class="brand" aria-label="Five Dots">
+          <span class="brand-mark" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+          </span>
+          <span class="brand-name" aria-hidden="true">Five Dots</span>
+        </div>
+
+        <div class="score">
+          <span class="score-label" id="score-label">Points</span>
+          <output class="score-value" id="score" aria-labelledby="score-label" aria-live="polite" aria-atomic="true">0</output>
+        </div>
+
+        <div class="misses" id="misses" role="img" aria-label="0 of 10 dots missed">
+          <div class="misses-head" aria-hidden="true">
+            <span class="misses-label">Missed</span>
+            <span class="miss-count" id="miss-count">0 / 10</span>
+          </div>
+          <div class="pips" id="pips" aria-hidden="true"></div>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-label="Play area">
+        <div class="webgl-error" id="webgl-error" role="alert" hidden>
+          <strong>3D view unavailable</strong>
+          <span>Five Dots needs WebGL to draw its glossy dots. Enable hardware acceleration or try a recent browser, then reload.</span>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <p class="hint">
+          <span class="hint-mark" aria-hidden="true"></span>
+          <span class="hint-text"><span>Catch a dot before it vanishes.</span> <span>Miss <strong>10</strong> and you lose.</span></span>
+        </p>
+      </footer>
+
+      <div class="gameover" id="gameover" hidden>
+        <section class="gameover-card" role="dialog" aria-modal="true" aria-labelledby="gameover-title" aria-describedby="gameover-desc">
+          <div class="gameover-top">
+            <span class="eyebrow">Round over</span>
+            <span class="badge">10 / 10 missed</span>
+          </div>
+
+          <h1 class="gameover-title" id="gameover-title">Game over.</h1>
+          <p class="gameover-desc" id="gameover-desc">Ten dots slipped away before you could catch them.</p>
+
+          <div class="result" aria-label="Final results">
+            <div class="result-item">
+              <span class="result-label">Points</span>
+              <strong class="result-value" id="final-score">0</strong>
+            </div>
+            <div class="result-divider" aria-hidden="true"></div>
+            <div class="result-item">
+              <span class="result-label">Missed</span>
+              <strong class="result-value result-value--miss">10</strong>
+            </div>
+          </div>
+
+          <button class="try-again" id="try-again" type="button">
+            <span>Try Again</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 10h11"></path>
+              <path d="M10.5 5.5 15 10l-4.5 4.5"></path>
+            </svg>
+          </button>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="mode-view riding-view" id="view-endless-riding" role="tabpanel" aria-labelledby="tab-endless-riding" hidden>
+    <div class="ride-shell" id="rideShell">
+      <canvas class="ride-canvas" id="rideCanvas" aria-hidden="true"></canvas>
+      <div class="ride-stage-veil" id="rideStageVeil" aria-hidden="true"></div>
+      <div class="ride-time-veil" id="rideTimeVeil" aria-hidden="true"></div>
+
+      <div class="webgl-error ride-error" id="rideError" role="alert" hidden>
+        <strong>3D view unavailable</strong>
+        <span>Endless Riding needs WebGL to draw the mountain. Enable hardware acceleration or try a recent browser, then reload.</span>
+      </div>
+
+      <div class="ride-hud" id="rideHud">
+        <div class="hud-card hud-distance" aria-label="Distance and place">
+          <div class="hud-distance-main">
+            <span class="hud-label">Distance</span>
+            <span class="hud-value" id="rideDistance">0 m</span>
+          </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-distance-place">
+            <span class="hud-label">Place</span>
+            <span class="hud-value hud-value--place" id="ridePlace">– <small>/ 6</small></span>
+          </div>
+        </div>
+
+        <div class="ride-center">
+          <div class="signal-chip" id="signalChip" data-state="green" role="status" aria-live="polite">
+            <span class="signal-title" id="signalTitle">Avalanche</span>
+            <span class="signal-lamps" aria-hidden="true">
+              <i class="sig-lamp sig-red"></i>
+              <i class="sig-lamp sig-amber"></i>
+              <i class="sig-lamp sig-green"></i>
+            </span>
+            <span class="signal-status" id="signalStatus">Loading…</span>
+          </div>
+          <button class="sound-toggle" id="soundToggle" type="button" aria-label="Mute sound" title="Mute sound">
+            <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 9.5v5h3.2l4.3 3.6V5.9L7.2 9.5H4Z"></path>
+              <path d="M15.3 9.2a4 4 0 0 1 0 5.6"></path>
+              <path d="M17.9 6.6a7.6 7.6 0 0 1 0 10.8"></path>
+            </svg>
+            <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 9.5v5h3.2l4.3 3.6V5.9L7.2 9.5H4Z"></path>
+              <path d="m16 9.5 5 5"></path>
+              <path d="m21 9.5-5 5"></path>
+            </svg>
+          </button>
+          <button class="sound-toggle pause-toggle" id="pauseBtn" type="button" aria-label="Pause game" aria-pressed="false" title="Pause (P)">
+            <svg class="pause-icon icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6.2" y="4.8" width="4.1" height="14.4" rx="1.3"></rect>
+              <rect x="13.7" y="4.8" width="4.1" height="14.4" rx="1.3"></rect>
+            </svg>
+            <svg class="pause-icon icon-resume" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7.4 4.7c0-1 1.1-1.6 2-1.1l10 6.8c.8.5.8 1.7 0 2.2l-10 6.8c-.9.5-2-.1-2-1.1V4.7Z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="hud-card hud-nearest" id="nearestCard" role="img" aria-label="Nearest bot distance">
+          <div class="nearest-head">
+            <span class="hud-label">Nearest bot</span>
+            <span class="nearest-read"><i class="nearest-color" id="nearestColor"></i><span id="nearestValue">–</span></span>
+          </div>
+          <div class="nearest-track" id="nearestTrack" aria-hidden="true">
+            <span class="nearest-center"></span>
+            <span class="nearest-marker" data-bot="0"></span>
+            <span class="nearest-marker" data-bot="1"></span>
+            <span class="nearest-marker" data-bot="2"></span>
+            <span class="nearest-marker" data-bot="3"></span>
+            <span class="nearest-marker" data-bot="4"></span>
+          </div>
+          <div class="nearest-scale" aria-hidden="true"><span>behind</span><span>you</span><span>ahead</span></div>
+        </div>
+
+        <div class="hud-card hud-speed" aria-label="Speed">
+          <div class="speed-top">
+            <span class="hud-label">Speed</span>
+            <span class="speed-gear"><span class="hud-label">Gear</span> <b id="rideGear">N</b></span>
+          </div>
+          <div class="speed-read">
+            <span class="speed-number" id="rideSpeed">0</span>
+            <span class="speed-unit">km/h</span>
+          </div>
+          <div class="speed-class" id="speedClassRow" hidden>
+            <span class="speed-class-icon" id="speedClassIcon" aria-hidden="true"></span>
+            <span class="speed-class-text" id="speedClassText"></span>
+          </div>
+          <div class="speed-boost" id="speedBoostRow" hidden>
+            <div class="boost-head">
+              <span class="hud-label">Boost</span>
+              <b id="boostValue">0%</b>
+            </div>
+            <div class="boost-track" id="boostTrack" role="progressbar" aria-label="Singularity boost" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="boostFill"></i></div>
+          </div>
+        </div>
+
+        <div class="ride-dpad" id="rideDpad" role="group" aria-label="Touch driving controls">
+          <button class="ability-btn" id="abilityBtn" type="button" aria-label="Class ability" title="Class ability (B)" hidden>
+            <svg class="ability-stars" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M11 2.6c.6 4.4 2.5 6.8 7.2 7.8-4.7 1-6.6 3.4-7.2 7.8-.6-4.4-2.5-6.8-7.2-7.8 4.7-1 6.6-3.4 7.2-7.8Z"></path>
+              <path d="M18.5 14.5c.3 2.2 1.2 3.3 3.6 3.9-2.4.6-3.3 1.7-3.6 3.9-.3-2.2-1.2-3.3-3.6-3.9 2.4-.6 3.3-1.7 3.6-3.9Z"></path>
+              <path d="M5.2 2.3c.2 1.5.8 2.2 2.4 2.6-1.6.4-2.2 1.1-2.4 2.6C5 6 4.4 5.3 2.8 4.9c1.6-.4 2.2-1.1 2.4-2.6Z"></path>
+            </svg>
+            <span class="ability-cd" id="abilityCd" aria-hidden="true"></span>
+            <svg class="ability-ring" viewBox="0 0 66 66" aria-hidden="true">
+              <circle class="ability-ring-track" cx="33" cy="33" r="31"></circle>
+              <circle class="ability-ring-progress" id="abilityRing" cx="33" cy="33" r="31"></circle>
+            </svg>
+            <kbd class="ability-key" aria-hidden="true">B</kbd>
+          </button>
+          <button class="dpad-btn dpad-up" type="button" data-action="up" tabindex="-1" aria-label="Accelerate" title="Accelerate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14.5 6-6 6 6"></path></svg>
+          </button>
+          <button class="dpad-btn dpad-left" type="button" data-action="left" tabindex="-1" aria-label="Steer left" title="Steer left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 6-6 6 6 6"></path></svg>
+          </button>
+          <button class="dpad-btn dpad-down" type="button" data-action="down" tabindex="-1" aria-label="Brake" title="Brake">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.5 6 6 6-6"></path></svg>
+          </button>
+          <button class="dpad-btn dpad-right" type="button" data-action="right" tabindex="-1" aria-label="Steer right" title="Steer right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 6 6 6-6 6"></path></svg>
+          </button>
+          <button class="dpad-btn dpad-stop" id="stopBtn" type="button" data-action="stop" tabindex="-1" aria-label="Super halt" aria-pressed="false" title="Super halt — hold with brake (S)">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M10.3 2.9h11.4l7.4 7.4v11.4l-7.4 7.4H10.3l-7.4-7.4V10.3l7.4-7.4Z" fill="rgba(255,255,255,0.14)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path>
+              <text x="16" y="19.4" text-anchor="middle" font-size="7.4" font-weight="900" font-family="'Avenir Next', 'Helvetica Neue', Arial, sans-serif" letter-spacing="0.2" fill="currentColor">STOP</text>
+            </svg>
+            <kbd class="stop-key" aria-hidden="true">S</kbd>
+          </button>
+        </div>
+
+        <div class="time-dock" id="timeDock" role="group" aria-label="Time Master abilities" hidden>
+          <button class="time-btn time-btn--slow" id="timeSlowBtn" type="button" aria-label="Slow time (T)" title="Slow time — T">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 8.6V13l3 2M9.2 2.8h5.6M12 2.8v2.4M4.4 5.4l1.8 1.8M19.6 5.4l-1.8 1.8"></path></svg>
+            <span class="time-cd" id="timeSlowCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">T</kbd>
+          </button>
+          <button class="time-btn time-btn--warp" id="timeWarpBtn" type="button" aria-label="Warp 100 metres (W)" title="Warp +100 m — W">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 1 0 8.8 8.8"></path><path d="M12 7.2a4.8 4.8 0 1 0 4.8 4.8"></path><path d="M20.8 3.8v5.4h-5.4"></path><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"></circle></svg>
+            <span class="time-cd" id="timeWarpCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">W</kbd>
+          </button>
+          <button class="time-btn time-btn--save" id="timeSaveBtn" type="button" aria-label="Set save spot (B)" title="Set save spot — B">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.4"></circle><circle cx="12" cy="12" r="4.2" opacity="0.75"></circle><path d="M12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z" fill="currentColor" stroke="none"></path><path d="M5.2 6.6 3.8 5.2M18.8 6.6l1.4-1.4" opacity="0.8"></path></svg>
+            <span class="time-cd" id="timeSaveCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">B</kbd>
+          </button>
+          <button class="time-btn time-btn--hole" id="timeHoleBtn" type="button" aria-label="Black hole — once per ride (H)" title="Black hole — once per ride — H">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"></ellipse><path d="M3.6 9.2c2.8-1.4 6-1 8.4.6M20.4 14.8c-2.8 1.4-6 1-8.4-.6" opacity="0.8"></path></svg>
+            <span class="time-cd" id="timeHoleCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">H</kbd>
+          </button>
+        </div>
+
+        <div class="time-dock troll-dock" id="trollDock" role="group" aria-label="Troll abilities" hidden>
+          <button class="time-btn troll-btn--swap" id="trollSwapBtn" type="button" aria-label="Prank Swap: rivals back 100 m, you forward 1000 m (E)" title="Prank Swap — E">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.2h13.2M13.8 4.6l3.8 3.6-3.8 3.6"></path><path d="M20 15.8H6.8M10.2 12.2 6.4 15.8l3.8 3.6"></path></svg>
+            <span class="time-cd" id="trollSwapCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">E</kbd>
+          </button>
+          <button class="time-btn troll-btn--portal" id="trollPortalBtn" type="button" aria-label="Set portal (Q)" title="Set portal — Q">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.4a8.6 8.6 0 1 1-8.2 6"></path><path d="M12 7.5a4.5 4.5 0 1 0 4.3 3.1"></path><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"></circle><path d="M3.2 5.4 3.8 9.4l4 .6"></path></svg>
+            <span class="time-cd" id="trollPortalCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">Q</kbd>
+          </button>
+          <button class="time-btn troll-btn--charge" id="trollChargeBtn" type="button" aria-label="Troll charge 0 of 3 (R)" title="Charged move — R">
+            <span class="troll-pips" id="trollChargePips" aria-hidden="true"><i></i><i></i><i></i></span>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.4 2.2 4.6 13.6h5.5L8.5 22l9.5-12.4h-5.8l1.2-7.4Z"></path></svg>
+            <span class="time-cd" id="trollChargeCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">R</kbd>
+          </button>
+        </div>
+
+        <div class="time-dock sing-dock" id="singDock" role="group" aria-label="The Singularity abilities" hidden>
+          <button class="time-btn sing-btn--whip" id="singWhipBtn" type="button" aria-label="Gravity Whip (G)" title="Gravity Whip — G">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.2a7.8 7.8 0 1 0 7.8 7.8"></path><path d="M12 8a4 4 0 1 0 4 4"></path><path d="M19.8 4.6v4.6h-4.6"></path><path d="M4.5 4.5 8 8M6.2 3.2 7.6 6.4M3.4 6.6l3.4.8" opacity=".85"></path></svg>
+            <span class="time-cd" id="singWhipCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">G</kbd>
+          </button>
+          <button class="time-btn sing-btn--warp" id="singWarpBtn" type="button" aria-label="Apocalypse Warp — once per ride (X)" title="Apocalypse Warp — once per ride — X">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"></circle><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)"></ellipse><path d="M4.2 5.2 8 9M19.8 18.8 16 15" opacity=".8"></path></svg>
+            <span class="time-cd" id="singWarpCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">X</kbd>
+          </button>
+        </div>
+
+        <div class="time-dock sid-dock" id="sidDock" role="group" aria-label="Sid abilities" hidden>
+          <button class="time-btn sid-btn--taunt" id="sidTauntBtn" type="button" aria-label="Haha EZ U Suck — taunt passed rivals (Z)" title="Haha EZ U Suck — taunt passed rivals — Z">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16A1.5 1.5 0 0 1 21.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-7.2L8 21v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5Z"></path><text x="12" y="14.2" text-anchor="middle" font-size="6.6" font-weight="900" font-family="'Avenir Next', 'Helvetica Neue', Arial, sans-serif" fill="currentColor" stroke="none">EZ</text></svg>
+            <span class="time-cd" id="sidTauntCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">Z</kbd>
+          </button>
+          <button class="time-btn sid-btn--lock" id="sidLockBtn" type="button" aria-label="Lock In Music — 1% chance per click (L)" title="Lock In Music — 1% chance per click — L">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V5.5l9-2v11.5"></path><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor" stroke="none"></circle><circle cx="15.5" cy="15" r="2.6" fill="currentColor" stroke="none"></circle><path d="M5.8 8.2 18 5.4" opacity=".8"></path></svg>
+            <span class="time-cd" id="sidLockCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">L</kbd>
+          </button>
+          <button class="time-btn sid-btn--friend" id="sidFriendBtn" type="button" aria-label="I'm Not Ur Friend (I)" title="I'm Not Ur Friend — I">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2 4.6 13a4.6 4.6 0 0 1 6.3-6.6l1.1 1 1.1-1A4.6 4.6 0 0 1 19.4 13L12 20.2Z"></path><path d="m12 6.4 2.2 3.1-3.4 2.6 3.2 3.2-2 3.2"></path></svg>
+            <span class="time-cd" id="sidFriendCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">I</kbd>
+          </button>
+        </div>
+
+        <div class="time-dock ahmet-dock" id="ahmetDock" role="group" aria-label="Ahmet abilities" hidden>
+          <button class="time-btn ahmet-btn--warp" id="ahmetWarpBtn" type="button" aria-label="I am goated at gaming: warp 500 metres (V)" title="I am goated at gaming — warp +500 m — V">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.2 6 6.4 6-6.4 6"></path><path d="m11.4 6 6.4 6-6.4 6"></path><path d="M20.6 5.8v12.4"></path></svg>
+            <span class="ahmet-warp-left" id="ahmetWarpLeft" aria-hidden="true">50</span>
+            <span class="time-cd" id="ahmetWarpCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">V</kbd>
+          </button>
+          <button class="time-btn ahmet-btn--curse" id="ahmetCurseBtn" type="button" aria-label="The Ahmet Curse: 30 seconds of 3× speed and infinite lives (C)" title="The Ahmet Curse — 30 s flow state — C">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.2c.5 3.3 3.4 4.6 4.9 7.3 1.1 2 1.4 4.2.7 6.5-.7 2.4-2.8 4.4-5.4 5.1-2.8.7-5.7-.3-7.3-2.6-1.5-2.2-1.4-5 .2-7.1.6-.8 1.5-1.4 2.4-1.9-.2 1.7.4 2.8 1.3 3.4.2-3.9 1-7.5 3.2-10.7Z"></path><path d="M11.6 13.1c1.7 1 2.4 2.3 2.1 4.2-.2 1.5-1.4 2.8-3 3.2 1.3-.1 2.6-.8 3.3-1.9.9-1.5.7-3.5-2.4-5.5Z" fill="rgba(255,255,255,0.55)"></path></svg>
+            <span class="time-cd" id="ahmetCurseCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">C</kbd>
+          </button>
+          <button class="time-btn ahmet-btn--nerd" id="ahmetNerdBtn" type="button" aria-label="You're a Nerd: 20 seconds of autopilot knowledge (N)" title="You're a Nerd — 20 s autopilot — N">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 4.2A3.4 3.4 0 0 0 5.8 7.6 3.2 3.2 0 0 0 3.6 10.8c0 1.2.6 2.2 1.5 2.8a3.3 3.3 0 0 0 3 4.4c.4 1 1.4 1.8 2.7 1.8h2.4c1.3 0 2.3-.8 2.7-1.8a3.3 3.3 0 0 0 3-4.4 3.3 3.3 0 0 0 1.5-2.8c0-1.5-1-2.7-2.2-3.2a3.4 3.4 0 0 0-3.4-3.4c-.8 0-1.5.3-2 .8-.6-.5-1.3-.8-2.1-.8h-.5Z"></path><path d="M12 4.6v14.6M8.2 8.6c1.2.5 2.2.4 3.2-.2M15.8 8.6c-1.2.5-2.2.4-3.2-.2M7.8 13.2c1.5.5 2.8.3 3.8-.4M16.2 13.2c-1.5.5-2.8.3-3.8-.4"></path></svg>
+            <span class="time-cd" id="ahmetNerdCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">N</kbd>
+          </button>
+        </div>
+
+        <div class="time-dock billy-dock" id="billyDock" role="group" aria-label="Billy abilities" hidden>
+          <button class="time-btn billy-btn--deepseek" id="billyDeepseekBtn" type="button" aria-label="Hey Deepseek: type a command and it happens (Y)" title="Hey Deepseek — Y">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16A1.5 1.5 0 0 1 21.5 7v8.6a1.5 1.5 0 0 1-1.5 1.5h-7.2L8 20.5V17H4a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 4 5.5Z"></path><path d="M12 8.2c.4 2.1 1.3 3 3.4 3.5-2.1.5-3 1.4-3.4 3.5-.4-2.1-1.3-3-3.4-3.5 2.1-.5 3-1.4 3.4-3.5Z" fill="currentColor" stroke="none"></path></svg>
+            <span class="time-cd" id="billyDeepseekCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">Y</kbd>
+          </button>
+          <button class="time-btn billy-btn--admin" id="billyAdminBtn" type="button" aria-label="Admin Abuse: choose any class for 60 seconds (U)" title="Admin Abuse — choose any class — U">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.2 7.6 12 12 4.6 16.4 12l4.1-3.8-1.7 9.4H5.2L3.5 8.2Z" fill="currentColor" stroke="none"></path><path d="M5.6 19.4h12.8"></path><circle cx="12" cy="15.1" r="1.25" fill="#2A0E2E" stroke="none"></circle></svg>
+            <span class="time-cd" id="billyAdminCd" aria-hidden="true"></span>
+            <kbd class="time-key" aria-hidden="true">U</kbd>
+          </button>
+        </div>
+
+        <p class="ride-hint" aria-hidden="true"><span><b>↑</b> accelerate</span><span><b>↓</b> brake · <b>S</b> super halt</span><span><b>← →</b> change lanes</span><span><b>P</b> pause</span></p>
+      </div>
+
+      <div class="ride-countdown" id="rideCountdown">
+        <div class="countdown-kicker" id="countdownKicker">Alpine Pass · 7 lanes · 6 cars</div>
+        <div class="countdown-number" id="countdownNumber" role="status" aria-live="assertive" aria-atomic="true">3</div>
+        <p class="countdown-tip" id="countdownTip">Hold <b>↑</b> to launch. Hold <b>↓ + S</b> (or the stop sign) to super halt. Dodge hazards, never cross a red avalanche signal, and keep away from the cliff.</p>
+      </div>
+
+      <div class="ride-toast" id="rideToast" role="status" aria-live="polite" hidden>
+        <span class="ride-toast-icon" id="rideToastIcon" aria-hidden="true"></span>
+        <span class="ride-toast-text" id="rideToastText"></span>
+      </div>
+
+      <div class="ride-gameover" id="rideGameover" hidden>
+        <section class="ride-card ride-card--classes" role="dialog" aria-modal="true" aria-labelledby="rideOverTitle" aria-describedby="rideOverDesc">
+          <div class="ride-card-main">
+            <div class="ride-card-top">
+              <span class="eyebrow">Ride over</span>
+              <span class="ride-badge" id="rideOverReason">Crashed</span>
+            </div>
+
+            <h2 class="ride-card-title" id="rideOverTitle">Wiped out.</h2>
+            <p class="ride-card-desc" id="rideOverDesc">A hazard ended your climb up the mountain.</p>
+
+            <div class="ride-result" aria-label="Final results">
+              <div class="ride-result-item">
+                <span class="result-label">Distance</span>
+                <strong class="ride-result-value" id="rideFinalDistance">0 m</strong>
+              </div>
+              <div class="result-divider" aria-hidden="true"></div>
+              <div class="ride-result-item">
+                <span class="result-label">Place</span>
+                <strong class="ride-result-value ride-result-value--place" id="rideFinalPlace">6th <small>/ 6</small></strong>
+              </div>
+            </div>
+
+            <p class="ride-best" id="rideBest">Personal best: 0 m</p>
+            <p class="ride-earning" id="rideEarning">Earned <strong>+$0</strong> this ride</p>
+          </div>
+
+          <div class="classes-pane shop-pane" aria-label="Garage">
+            <div class="shop-head">
+              <div class="shop-tabs" role="tablist" aria-label="Garage menus">
+                <button class="shop-tab" id="shopTabClasses" type="button" role="tab" aria-selected="false" aria-controls="shopPanelClasses" tabindex="-1">Classes</button>
+                <button class="shop-tab is-active" id="shopTabCars" type="button" role="tab" aria-selected="true" aria-controls="shopPanelCars" tabindex="0">Choose Your Car</button>
+                <button class="shop-tab" id="shopTabMaps" type="button" role="tab" aria-selected="false" aria-controls="shopPanelMaps" tabindex="-1">Maps</button>
+              </div>
+              <button class="classes-bank" id="infiniteToggle" type="button" aria-pressed="false" title="Testing: click to toggle infinite money">Bank <strong id="rideBank">$0</strong><span class="bank-inf" aria-hidden="true">TEST</span></button>
+            </div>
+
+            <div class="shop-panel" id="shopPanelClasses" role="tabpanel" aria-labelledby="shopTabClasses" hidden>
+              <div class="class-grid" id="classGrid"></div>
+              <p class="class-hint" id="classHint" role="status" aria-live="polite">Unlocks are permanent. Pick a class to buy or equip for your next ride.</p>
+            </div>
+
+            <div class="shop-panel" id="shopPanelCars" role="tabpanel" aria-labelledby="shopTabCars">
+              <div class="car-feature" id="carFeature">
+                <div class="car-feature-media" id="carFeatureMedia">
+                  <img class="car-feature-img" id="carFeatureImg" alt="" draggable="false">
+                  <span class="car-tier" id="carFeatureTier">Free starter</span>
+                  <button class="car-view-btn" id="carViewBtn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"></path><path d="M20 4v4.5h-4.5"></path></svg>
+                    <span>View 360°</span>
+                  </button>
+                </div>
+                <div class="car-feature-info">
+                  <div class="car-title-row">
+                    <h3 class="car-feature-name" id="carFeatureName">Rusty</h3>
+                    <span class="car-state" id="carFeatureState">Equipped</span>
+                  </div>
+                  <p class="car-feature-desc" id="carFeatureDesc"></p>
+                  <div class="car-specs">
+                    <span class="car-spec"><span class="car-spec-label">Top speed</span><b id="carFeatureSpeed">160 km/h</b></span>
+                    <span class="car-spec"><span class="car-spec-label">Sound</span><b id="carFeatureSound"></b></span>
+                  </div>
+                  <button class="car-buy-btn" id="carFeatureBuy" type="button">Equipped</button>
+                </div>
+              </div>
+              <div class="car-strip" id="carStrip" role="listbox" aria-label="Choose your car"></div>
+              <p class="class-hint garage-hint" id="garageHint" role="status" aria-live="polite">Rusty is free. Buy faster, wilder cars with your ride cash.</p>
+            </div>
+
+            <div class="shop-panel" id="shopPanelMaps" role="tabpanel" aria-labelledby="shopTabMaps" hidden>
+              <div class="car-feature map-feature" id="mapFeature">
+                <div class="car-feature-media map-feature-media" id="mapFeatureMedia">
+                  <img class="car-feature-img map-feature-img" id="mapFeatureImg" alt="" draggable="false">
+                  <span class="car-tier" id="mapFeatureTier">Snow · Free</span>
+                </div>
+                <div class="car-feature-info">
+                  <div class="car-title-row">
+                    <h3 class="car-feature-name" id="mapFeatureName">Alpine Pass</h3>
+                    <span class="car-state" id="mapFeatureState">Equipped</span>
+                  </div>
+                  <p class="car-feature-desc" id="mapFeatureDesc"></p>
+                  <div class="car-specs">
+                    <span class="car-spec"><span class="car-spec-label">Surface</span><b id="mapFeatureSurface">Snow &amp; tarmac</b></span>
+                    <span class="car-spec"><span class="car-spec-label">Price</span><b id="mapFeaturePrice">Free</b></span>
+                  </div>
+                  <button class="car-buy-btn" id="mapFeatureBuy" type="button">Equipped</button>
+                </div>
+              </div>
+              <div class="car-strip map-strip" id="mapStrip" role="listbox" aria-label="Choose your map"></div>
+              <p class="class-hint garage-hint" id="mapHint" role="status" aria-live="polite">Alpine Pass is equipped. Pick a map to preview, buy it, or tap Try Again to drive it.</p>
+            </div>
+          </div>
+
+          <button class="try-again ride-again" id="rideAgain" type="button">
+            <span>Try Again</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 10h11"></path>
+              <path d="M10.5 5.5 15 10l-4.5 4.5"></path>
+            </svg>
+          </button>
+        </section>
+      </div>
+
+      <div class="ride-pause" id="ridePause" hidden>
+        <div class="ride-pause-card" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" aria-describedby="pauseDesc">
+          <span class="eyebrow">Take five</span>
+          <h2 class="ride-pause-title" id="pauseTitle">Paused</h2>
+          <p class="ride-pause-desc" id="pauseDesc">The road is frozen right where you left it. Your rivals will wait. Resume whenever you're ready.</p>
+          <button class="ride-resume" id="rideResume" type="button">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.4 4.7c0-1 1.1-1.6 2-1.1l10 6.8c.8.5.8 1.7 0 2.2l-10 6.8c-.9.5-2-.1-2-1.1V4.7Z"></path></svg>
+            <span>Resume</span>
+          </button>
+          <p class="ride-pause-hint"><b>P</b> or <b>Esc</b> also resumes</p>
+        </div>
+      </div>
+
+      <div class="billy-prompt" id="billyPrompt" hidden>
+        <div class="billy-prompt-card" role="dialog" aria-modal="true" aria-labelledby="billyPromptTitle" aria-describedby="billyPromptDesc">
+          <button class="billy-modal-close" id="billyPromptClose" type="button" aria-label="Close Hey Deepseek">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
+          <span class="eyebrow">Hey Deepseek</span>
+          <h2 class="billy-prompt-title" id="billyPromptTitle">What should happen?</h2>
+          <p class="billy-prompt-desc" id="billyPromptDesc">Type a command and DeepSeek makes it happen. Try <b>autopilot infinite</b>, <b>nerd</b>, <b>god mode</b>, <b>warp 5000</b>, <b>slow time</b> or <b>money 1000000</b>.</p>
+          <form class="billy-prompt-form" id="billyPromptForm">
+            <input class="billy-prompt-input" id="billyPromptInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="90" placeholder="autopilot infinite" aria-label="Command for DeepSeek" />
+            <button class="billy-prompt-send" id="billyPromptSend" type="submit">Make it happen</button>
+          </form>
+          <div class="billy-prompt-chips" id="billyPromptChips" aria-label="Example commands">
+            <button type="button" data-cmd="autopilot infinite">autopilot infinite</button>
+            <button type="button" data-cmd="nerd">nerd</button>
+            <button type="button" data-cmd="god mode">god mode</button>
+            <button type="button" data-cmd="warp 5000">warp 5000</button>
+            <button type="button" data-cmd="slow time">slow time</button>
+            <button type="button" data-cmd="money 1000000">money 1000000</button>
+            <button type="button" data-cmd="become time master">become time master</button>
+          </div>
+          <p class="billy-prompt-hint" id="billyPromptHint">Enter applies · Esc cancels · the ride is frozen while you type</p>
+        </div>
+      </div>
+
+      <div class="billy-admin" id="billyAdmin" hidden>
+        <div class="billy-admin-card" role="dialog" aria-modal="true" aria-labelledby="billyAdminTitle" aria-describedby="billyAdminDesc">
+          <div class="billy-admin-head">
+            <div>
+              <span class="eyebrow">Admin Abuse</span>
+              <h2 class="billy-admin-title" id="billyAdminTitle">Choose any class</h2>
+              <p class="billy-admin-desc" id="billyAdminDesc">For the next <b>60 seconds</b> Billy becomes the class you pick. Once-per-ride ultimates get a <b>10 second cooldown</b> instead.</p>
+            </div>
+            <button class="billy-modal-close" id="billyAdminClose" type="button" aria-label="Close Admin Abuse">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+            </button>
+          </div>
+          <div class="billy-admin-grid" id="billyAdminGrid" role="group" aria-label="Pick a class to become"></div>
+          <p class="billy-admin-hint">Tap a class to transform · <b>Esc</b> cancels</p>
+        </div>
+      </div>
+
+      <div class="car-viewer" id="carViewer" hidden>
+        <div class="car-viewer-card" role="dialog" aria-modal="true" aria-labelledby="carViewerName">
+          <div class="car-viewer-stage" id="carViewerStage">
+            <button class="car-viewer-close" id="carViewerClose" type="button" aria-label="Close 360 view">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+            </button>
+            <canvas class="car-viewer-canvas" id="carViewerCanvas" aria-label="Rotating 3D view of the selected car"></canvas>
+            <span class="car-tier car-viewer-tier" id="carViewerTier">Free starter</span>
+            <button class="car-viewer-spin" id="carViewerSpin" type="button" aria-pressed="true">Auto-spin: on</button>
+            <div class="car-viewer-drag" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M4 12l3.5-3.5M4 12l3.5 3.5M20 12l-3.5-3.5M20 12l-3.5 3.5"></path></svg>
+              <span>Drag for a full 360°</span>
+            </div>
+          </div>
+          <div class="car-viewer-info">
+            <div class="car-viewer-title-row">
+              <div>
+                <span class="eyebrow">Garage preview</span>
+                <h3 class="car-viewer-name" id="carViewerName">Rusty</h3>
+              </div>
+              <span class="car-state" id="carViewerState">Equipped</span>
+            </div>
+            <p class="car-viewer-desc" id="carViewerDesc"></p>
+            <div class="car-viewer-specs">
+              <span class="car-spec"><span class="car-spec-label">Top speed</span><b id="carViewerSpeed">160 km/h</b></span>
+              <span class="car-spec"><span class="car-spec-label">Sound</span><b id="carViewerSound"></b></span>
+            </div>
+            <div class="car-viewer-actions">
+              <button class="car-buy-btn car-viewer-buy" id="carViewerBuy" type="button">Equipped</button>
+              <span class="car-viewer-tip" id="carViewerTip">Drag left or right for a full 360° look. Auto-spin is on.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Avoid a flash of Five Dots when opening a deep link to Endless Riding.
+    if (/^#(?:endless-riding|riding)$/i.test(window.location.hash)) {
+      document.getElementById('view-five-dots').hidden = true;
+      document.getElementById('view-endless-riding').hidden = false;
+      document.title = 'Endless Riding · Billy Games';
+    }
+  </script>
+  <noscript>
+    <div class="noscript">The Billy Games arcade needs JavaScript enabled to run. Please turn it on and reload the page.</div>
+  </noscript>
+</body>
+</html>
