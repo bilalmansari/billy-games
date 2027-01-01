@@ -14,11 +14,21 @@ npm start
 
 Then open <http://localhost:5173>.
 
-Three.js is loaded as a local ES module through an import map, so the games must be opened through the included server rather than directly from `index.html`. The server binds to `127.0.0.1` by default; set `PORT` or `HOST` if you want to change that:
+Three.js is loaded through an import map from the vendored copies in `vendor/three/` (`three.module.js`, `three.core.js` and `utils/BufferGeometryUtils.js`), so the same files work locally and on GitHub Pages. Because browsers block ES modules on `file://`, the games still need to be opened through a web server (or hosted) rather than directly from `index.html`. The local server binds to `127.0.0.1` by default; set `PORT` or `HOST` if you want to change that:
 
 ```bash
 PORT=8080 npm start
 ```
+
+### Hosting on GitHub Pages
+
+This repository is ready to serve as a static site from the repo root:
+
+- `index.html` is the entry point, and all asset/module paths are relative (`./vendor/three/...`), so it works from a project URL like `https://<user>.github.io/billy-games/`.
+- `vendor/three/` contains the only Three.js files needed at runtime; `node_modules/` and `server.mjs` are not needed for hosting.
+- `.nojekyll` tells GitHub Pages to serve the files as-is.
+- To publish: push `main`, then in GitHub go to **Settings → Pages → Build and deployment → Deploy from a branch**, choose **`main`** and **`/(root)`**. The site will be available at `https://<user>.github.io/billy-games/`.
+- Navigation uses hash links (`#endless-riding`), so deep links work on Pages without any rewrite rules. Note that GitHub Pages sites are public.
 
 ## Five Dots
 
