@@ -1694,3 +1694,266 @@
     display: flex;
   }
 }
+
+/* Bots move / stay still toggle. */
+.bb-bots-toggle {
+  height: 26px;
+  margin-left: 2px;
+  padding: 0 9px;
+  color: #d8f6ff;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgba(95, 230, 255, 0.12);
+  border: 1px solid rgba(95, 230, 255, 0.34);
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.bb-bots-toggle:hover {
+  filter: brightness(1.12);
+}
+
+.bb-bots-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.bb-bots-toggle.is-off {
+  color: #241a00;
+  background: #ffe066;
+  border-color: #fff3b0;
+  box-shadow: 0 4px 10px -6px rgba(255, 224, 102, 0.9);
+}
+
+@media (max-width: 760px) {
+  .bb-bots-toggle {
+    height: 28px;
+    margin-left: 0;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .bb-difficulty-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+    padding: 2px 4px;
+    border-radius: 16px;
+  }
+
+  .bb-difficulty button {
+    padding: 0 6px;
+  }
+
+  .bb-bots-toggle {
+    height: 27px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .bb-bots-toggle {
+    height: 24px;
+    margin-left: 0;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .bb-difficulty-label {
+    display: none;
+  }
+}
+
+/* ======================================================================
+   Final responsive pass for the movement / aim / difficulty / bots-toggle HUD
+   (kept at the end so it wins over the base rules above).
+   ====================================================================== */
+
+@media (max-width: 760px) {
+  .bb-center-stack {
+    grid-area: banner;
+    width: 100%;
+    max-width: 100%;
+    gap: 4px;
+  }
+
+  .bb-center-stack .bb-banner {
+    grid-area: auto;
+    max-width: 100%;
+    padding: 7px 13px;
+    font-size: 11.5px;
+    border-radius: 16px;
+  }
+
+  .bb-difficulty-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    padding: 2px 4px;
+    border-radius: 16px;
+  }
+
+  .bb-difficulty button {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .bb-bots-toggle {
+    height: 28px;
+    margin-left: 0;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+
+  .bb-difficulty-desc {
+    display: none;
+  }
+
+  .bb-roster {
+    margin-top: 4px;
+  }
+
+  .bb-parry {
+    position: relative;
+  }
+}
+
+@media (max-width: 420px) {
+  .bb-center-stack {
+    gap: 3px;
+  }
+
+  .bb-center-stack .bb-banner {
+    padding: 6px 11px;
+    font-size: 11px;
+  }
+
+  .bb-difficulty-row {
+    gap: 3px;
+    padding: 2px 3px;
+  }
+
+  .bb-difficulty button {
+    height: 27px;
+    padding: 0 6px;
+    font-size: 9.5px;
+  }
+
+  .bb-bots-toggle {
+    height: 27px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .bb-aim-row {
+    gap: 2px;
+    padding: 1px 3px 1px 6px;
+  }
+
+  .bb-aim-name {
+    min-width: 30px;
+    font-size: 10px;
+  }
+
+  .bb-aim-step {
+    width: 18px;
+    height: 18px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .bb-center-stack {
+    grid-area: auto;
+    max-width: min(520px, 54vw);
+    gap: 3px;
+  }
+
+  .bb-center-stack .bb-banner {
+    grid-area: auto;
+    padding: 6px 11px;
+    font-size: 10.5px;
+  }
+
+  .bb-difficulty-row {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+    padding: 1px 3px;
+    border-radius: 16px;
+  }
+
+  .bb-difficulty button {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .bb-bots-toggle {
+    height: 24px;
+    margin-left: 0;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .bb-difficulty-desc {
+    display: none;
+  }
+
+  .bb-aim-row {
+    padding: 1px 3px 1px 6px;
+  }
+
+  .bb-aim-step {
+    width: 18px;
+    height: 18px;
+    font-size: 12.5px;
+  }
+
+  .bb-stick {
+    left: 10px;
+    bottom: 8px;
+  }
+
+  .bb-stick-base {
+    width: 78px;
+    height: 78px;
+  }
+
+  .bb-stick-knob {
+    width: 34px;
+    height: 34px;
+  }
+
+  .bb-stick-label {
+    display: none;
+  }
+
+  .bb-parry {
+    position: relative;
+  }
+}
+
+@media (max-width: 360px) {
+  .bb-difficulty-label {
+    display: none;
+  }
+}
+
+@media (pointer: coarse), (max-width: 760px), (max-height: 540px) {
+  .bb-stick {
+    display: flex;
+  }
+}

@@ -28,6 +28,7 @@ import * as THREE from 'three';
     aimName: $('bbAimName'),
     aimPrev: $('bbAimPrev'),
     aimNext: $('bbAimNext'),
+    botsMoveBtn: $('bbBotsMoveBtn'),
     muteBtn: $('bbMuteBtn'),
     pauseBtn: $('bbPauseBtn'),
     roster: $('bbRoster'),
@@ -78,6 +79,7 @@ import * as THREE from 'three';
   });
 
   const DIFFICULTY_KEY = 'billy-games-billy-ball-difficulty';
+  const BOTS_MOVE_KEY = 'billy-games-billy-ball-bots-move';
 
   // Bot difficulty presets: chance that a bot deflects an incoming ball.
   const DIFFICULTIES = Object.freeze({
@@ -169,6 +171,7 @@ import * as THREE from 'three';
     parryCooldown: 0,
     cameraShake: 0,
     difficulty: 'medium',
+    botsMove: true,
     aimTargetId: null,
     moveKeys: { up: false, down: false, left: false, right: false },
     joyX: 0,
@@ -250,6 +253,65 @@ import * as THREE from 'three';
       if (!(state.phase === 'flight' && state.ball.active && state.ball.target && state.ball.target.isPlayer)) {
         setBanner(`Bot skill: ${DIFFICULTIES[id].label} — ${DIFFICULTIES[id].desc}.`, '');
       }
+    }
+    return changed;
+  }
+
+  function loadBotsMove() {
+    try {
+      const saved = window.localStorage.getItem(BOTS_MOVE_KEY);
+      if (saved === '0') return false;
+      if (saved === '1') return true;
+    } catch {
+      /* storage can be unavailable */
+    }
+    return true;
+  }
+
+  function saveBotsMove(value) {
+    try {
+      window.localStorage.setItem(BOTS_MOVE_KEY, value ? '1' : '0');
+    } catch {
+      /* storage can be unavailable */
+    }
+  }
+
+  function updateBotsMoveUI() {
+    if (!dom.botsMoveBtn) return;
+    const moving = state.botsMove;
+    dom.botsMoveBtn.textContent = moving ? 'Move' : 'Still';
+    dom.botsMoveBtn.classList.toggle('is-off', !moving);
+    dom.botsMoveBtn.setAttribute('aria-pressed', String(moving));
+    dom.botsMoveBtn.setAttribute('aria-label', moving
+      ? 'Bots can move around — activate to make them stay still'
+      : 'Bots stay still — activate to let them move around again');
+    dom.botsMoveBtn.title = moving
+      ? 'Bots move around (and sometimes choose to stay still) — click to make them stay still'
+      : 'Bots stay still — click to let them move around again';
+  }
+
+  function setBotsMove(value, announce = true) {
+    const next = Boolean(value);
+    const changed = state.botsMove !== next;
+    state.botsMove = next;
+    saveBotsMove(next);
+    if (state.initialized) {
+      for (const f of state.fighters) {
+        if (f.isPlayer || !f.alive) continue;
+        if (next) {
+          f.idle = true;
+          f.moving = false;
+          f.wanderTimer = Math.min(f.wanderTimer, 0.15 + Math.random() * 0.25);
+        } else {
+          f.idle = true;
+          f.moving = false;
+        }
+      }
+    }
+    updateBotsMoveUI();
+    if (changed && announce && state.initialized && state.phase !== 'gameover' && state.phase !== 'idle') {
+      const incoming = state.phase === 'flight' && state.ball.active && state.ball.target && state.ball.target.isPlayer;
+      if (!incoming) setBanner(next ? 'Bots can move again — and can choose to stay still.' : 'Bots will stay still!', '');
     }
     return changed;
   }
@@ -808,7 +870,8 @@ import * as THREE from 'three';
         faceRy: baseRy,
         wanderX: baseX,
         wanderZ: baseZ,
-        wanderTimer: 0.15 + i * 0.09,
+        wanderTimer: 0.12 + i * 0.07,
+        idle: true,
         moveSpeed: def.moveSpeed,
         armBaseX: 0.18,
         bobPhase: i * 1.17,
@@ -1199,7 +1262,9 @@ import * as THREE from 'three';
     bindEvents();
 
     state.difficulty = loadDifficulty();
+    state.botsMove = loadBotsMove();
     updateDifficultyUI();
+    updateBotsMoveUI();
     state.initialized = true;
     resizeRenderer();
     resetMatch();
@@ -1490,7 +1555,8 @@ import * as THREE from 'three';
       f.faceRy = f.baseRy;
       f.wanderX = f.baseX;
       f.wanderZ = f.baseZ;
-      f.wanderTimer = 0.15 + f.index * 0.09;
+      f.wanderTimer = 0.12 + f.index * 0.07;
+      f.idle = true;
       f.root.visible = true;
       f.root.scale.setScalar(1);
       f.root.position.set(f.baseX, 0.025, f.baseZ);
@@ -1515,6 +1581,7 @@ import * as THREE from 'three';
     updateBanner('Get ready…', '');
     updateDynamicHud(true);
     updateDifficultyUI();
+    updateBotsMoveUI();
     updatePauseButton();
     updateCamera(0);
 
@@ -1999,6 +2066,24 @@ import * as THREE from 'three';
     f.wanderTimer = 1.4 + Math.random() * 2.1;
   }
 
+  // Every so often a bot chooses to stay still for a while instead of walking.
+  function chooseBotAction(f) {
+    if (!state.botsMove) {
+      f.idle = true;
+      f.moving = false;
+      f.wanderTimer = 0.5;
+      return;
+    }
+    if (Math.random() < 0.4) {
+      f.idle = true;
+      f.moving = false;
+      f.wanderTimer = 0.7 + Math.random() * 1.4;
+      return;
+    }
+    f.idle = false;
+    chooseBotWander(f);
+  }
+
   function updateMovement(dt) {
     const activePlay = state.phase === 'waiting' || state.phase === 'windup' || state.phase === 'flight';
     const player = state.player;
@@ -2035,8 +2120,17 @@ import * as THREE from 'three';
         f.moving = false;
         continue;
       }
+      if (!state.botsMove) {
+        f.moving = false;
+        f.idle = true;
+        continue;
+      }
       f.wanderTimer -= dt;
-      if (f.wanderTimer <= 0) chooseBotWander(f);
+      if (f.wanderTimer <= 0) chooseBotAction(f);
+      if (f.idle) {
+        f.moving = false;
+        continue;
+      }
       const dx = f.wanderX - f.posX;
       const dz = f.wanderZ - f.posZ;
       const d = Math.hypot(dx, dz);
@@ -2048,9 +2142,15 @@ import * as THREE from 'three';
         f.moveDx = dx / d;
         f.moveDz = dz / d;
         f.moving = true;
-        if (d - step <= 0.14) f.wanderTimer = Math.min(f.wanderTimer, 0.15 + Math.random() * 0.5);
+        if (d - step <= 0.14) {
+          f.moving = false;
+          f.idle = true;
+          f.wanderTimer = Math.min(f.wanderTimer, 0.15 + Math.random() * 0.55);
+        }
       } else {
         f.moving = false;
+        f.idle = true;
+        f.wanderTimer = Math.min(f.wanderTimer, 0.15 + Math.random() * 0.55);
       }
     }
 
@@ -2322,12 +2422,13 @@ import * as THREE from 'three';
         sfx.whiff();
       }
     } else {
-      // Flavour swing when nothing is coming at you — still starts the cooldown.
+      // Flavour swing when nothing is coming at you — still starts the whiff cooldown.
       swingFighter(player);
       sfx.whiff();
       if (state.phase === 'waiting' || state.phase === 'windup') setBanner('Swing! Wait for the ball to come to you.', '');
     }
-    state.parryCooldown = CONFIG.parryCooldown;
+    // A clean deflect is free: only missed / early / empty swings lock you out.
+    if (!success) state.parryCooldown = CONFIG.parryCooldown;
     updateDynamicHud(true);
     return success;
   }
@@ -2452,6 +2553,15 @@ import * as THREE from 'three';
       toggleMute();
       dom.muteBtn.blur();
     });
+
+    if (dom.botsMoveBtn) {
+      dom.botsMoveBtn.addEventListener('click', (event) => {
+        event.preventDefault();
+        ensureAudio();
+        setBotsMove(!state.botsMove);
+        dom.botsMoveBtn.blur();
+      });
+    }
 
     if (dom.difficulty) {
       dom.difficulty.addEventListener('click', (event) => {
@@ -2587,6 +2697,7 @@ import * as THREE from 'three';
       difficulty: state.difficulty,
       difficultyLabel: currentDifficulty().label,
       difficultySkill: currentDifficulty().skill,
+      botsMove: state.botsMove,
       aimTargetId: currentAimTarget() ? state.aimTargetId : null,
       aimTargetName: currentAimTarget() ? currentAimTarget().name : null,
       parryCooldown: +state.parryCooldown.toFixed(3),
