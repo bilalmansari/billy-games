@@ -1,9 +1,10 @@
 # Billy Games Arcade
 
-A small local web arcade with two Three.js games behind one navigation bar:
+A small local web arcade with three Three.js games behind one navigation bar:
 
 1. **Five Dots** — catch five shrinking glossy black dots before ten get away.
 2. **Endless Riding** — an endless seven-lane mountain race up Alpine Pass.
+3. **Billy Ball** — a 3D bat-and-ball battle arena: you and five bots hold bats while a mystery thrower fires a ball at someone and vanishes.
 
 ## Run locally
 
@@ -37,6 +38,40 @@ This repository is ready to serve as a static site from the repo root:
 - Every missed dot lights a red pip in the top bar. Miss **10** and the round ends.
 - **Try Again** resets the score, misses and dots. Each round starts fresh when you switch back to the tab.
 - New dots always start at full size and shrink for 12 seconds; the five starting dots are staggered in age so they do not all disappear together.
+
+## Billy Ball
+
+A 3D arena battle built with Three.js. You are a guy with a bat in his hand, standing in a ring with five bot rivals who all hold bats too. A hooded **mystery thrower** appears at the centre of the arena, **auto-locks onto any fighter he wants**, throws the ball at them and **immediately vanishes** in a puff of purple smoke.
+
+### Controls
+
+| Action | Keyboard / mouse | Touch |
+| --- | --- | --- |
+| Parry the ball | **Click** anywhere in the arena, press **Space** / **Enter**, or click the glowing **PARRY!** button | Tap anywhere in the arena or tap **PARRY!** |
+| Pause / resume | `P` or `Esc` (or the pause button) | pause button, top right |
+| Mute / unmute | speaker button, top right | speaker button |
+| Try Again | button on the result card | button on the result card |
+
+### How a match works
+
+- **Six fighters:** **You** (3 hearts) and five bots — **Blaze**, **Nova**, **Venom**, **Volt** and **Comet** (2 hearts each). Everyone has a bat and a coloured ring on the floor.
+- **The thrower:** after a short countdown (**3, 2, 1**) and between rallies, a mysterious man in a wide-brimmed hat rises out of a glowing purple rune at the centre. A pink **aim beam** and a spinning target reticle lock onto his chosen target (any living fighter — bots or you), a warning banner names the target, then he hurls a glowing ball. **The instant he throws, he disappears** in smoke and particles.
+- **Auto-locked ball:** the ball always homes onto its locked target (a glowing baseball with a gold trail, light and spinning reticle over the target). The roster at the top highlights the current target.
+- **Bots parry and target each other:** when the ball locks onto a bot, that bot tries to **hit it with his bat** according to his skill. On a successful parry, his swing sends the ball on to a **different living person**, **auto-locked** onto them (it tries not to send it straight back to whoever just hit it, and prioritises someone else over itself). Bots can therefore send the ball to other bots **or to you**, and bots can damage and eliminate each other.
+- **Your parry:** when the ball is locked onto **you**, the incoming prompt appears (`GET READY TO CLICK`), a pulsing halo shrinks around your fighter and the **PARRY!** button starts to glow. When the ring closes (`NOW! CLICK TO PARRY!`) **click / tap / press Space** to swing your bat and parry it. A successful parry sends the ball on to a random living bot, **auto-locked** onto them, and speeds the ball up a little. Clicking too early swings and misses with a short recovery — wait for the ring to close.
+- **Damage:** each hit costs **1 heart** and knocks off particles with a camera shake; the roster updates its heart pips. Lose all hearts and you are **knocked out** (your placement is the number of fighters alive when you fell, e.g. 6th if you go out first). When a bot reaches 0 hearts it is **OUT**, falls over, disappears and is skipped by all future targeting. If you are the last one standing, you win.
+- **Rallies:** every successful parry adds 1 to the current **rally** count and speeds the ball up (10.5 m/s → up to 17 m/s). Your **best rally** and total **parries** are tracked in the HUD and on the result card. After every hit the ball dies and a new thrower rises for the next rally.
+- **Pause / mute:** `P` or `Esc` freezes the thrower, ball, bots and timers behind a Paused card; clicking the canvas while paused does not parry. The speaker button mutes all synthesised sound effects (countdown beeps, thrower rise, throw whoosh, bat clangs, whiffs, hits, eliminations, victory/defeat jingles).
+- **Try Again / leaving the tab:** Try Again starts a brand new match with all six fighters back at full hearts. Switching to another arcade tab stops Billy Ball; returning starts a fresh match.
+
+### Presentation & sound
+
+- A low-poly neon night arena: glowing court rings and spokes, a laser-lit rim, six light pylons with coloured bulbs and glow sprites, distant stand silhouettes and a star dome, lit by a shadow-casting key light plus cyan, pink and warm point lights.
+- Six hand-built low-poly fighters with shirts, caps, faces, animated breathing/swings, bats with grips and accent bands, hit wobble, and a cyan **YOU** ground ring + bobbing gold marker arrow so you always know which one is you.
+- The thrower model (robe, collar, pale mask, glowing eyes, wide-brimmed hat, outstretched arm, rotating double rune ring), glowing baseball with point light and trail, spinning lock-on reticle, aim beam, billboard parry halo, additive particle bursts and camera shake.
+- Fully synthesised Web Audio sound effects with no audio files.
+- Responsive HUD for desktop, tablets and phones: status card, centre banner, roster chips, incoming prompt, parry button (moved bottom-right in short landscape so it never covers your fighter), pause/resume and result overlays.
+- Deep link: `#billy-ball` (or `#ball`).
 
 ## Endless Riding
 
@@ -340,5 +375,9 @@ Opens a dedicated **Admin Abuse class picker** — a separate modal from the gar
 | `riding.css` | Endless Riding HUD, controls, countdown, retry garage and 360° viewer |
 | `game.js` | Five Dots (Three.js) |
 | `riding.js` | Endless Riding (Three.js scene, cars, simulation, bots, audio, garage and viewer) |
+| `riding.css` | Endless Riding styles |
+| `billyball.js` | Billy Ball (Three.js arena, fighters, thrower, ball physics, bots, audio) |
+| `billyball.css` | Billy Ball HUD, overlays and responsive styles |
 | `nav.js` | Tab switching, deep links, pausing the inactive game |
 | `server.mjs` | Tiny zero-dependency static file server |
+| `vendor/three/` | Vendored Three.js runtime files for GitHub Pages |

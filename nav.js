@@ -6,23 +6,32 @@
   const views = {
     dots: document.getElementById('view-five-dots'),
     riding: document.getElementById('view-endless-riding'),
+    ball: document.getElementById('view-billy-ball'),
   };
   const titles = {
     dots: 'Five Dots · Billy Games',
     riding: 'Endless Riding · Billy Games',
+    ball: 'Billy Ball · Billy Games',
   };
   const hashes = {
     dots: '#five-dots',
     riding: '#endless-riding',
+    ball: '#billy-ball',
   };
 
   let current = null;
 
-  const gameFor = (mode) => (mode === 'riding' ? window.EndlessRidingGame : window.FiveDotsGame);
+  const gameFor = (mode) => {
+    if (mode === 'riding') return window.EndlessRidingGame;
+    if (mode === 'ball') return window.BillyBallGame;
+    return window.FiveDotsGame;
+  };
 
   function modeFromHash() {
     const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-    return hash === 'riding' || hash === 'endless-riding' ? 'riding' : 'dots';
+    if (hash === 'riding' || hash === 'endless-riding') return 'riding';
+    if (hash === 'billy-ball' || hash === 'ball' || hash === 'billyball') return 'ball';
+    return 'dots';
   }
 
   function paintChrome(mode) {
