@@ -276,9 +276,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
   const ABILITY_COOLDOWN = 10;
   const LIMIT_BREAKER_BONUS = 100 / 3.6;
-  // Money : metres = 1 : 10 — one dollar for every completed 10 metres.
-  const MONEY_PER_10_METERS = 1;
-  const METERS_PER_MONEY_UNIT = 10;
+  // Money : metres = 1 : 1 — one dollar for every completed metre.
+  const MONEY_PER_METER = 1;
   const REVIVE_DISTANCE = 50;
   const REVIVE_INVULN = 1.6;
   const ABILITY_RING_RADIUS = 31;
@@ -5701,7 +5700,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
   function computeRunEarnings(result) {
     const distance = Math.max(0, result.distance);
-    return Math.floor(distance / METERS_PER_MONEY_UNIT) * MONEY_PER_10_METERS;
+    return Math.floor(distance) * MONEY_PER_METER;
   }
 
   function makeResult(reason, distance) {

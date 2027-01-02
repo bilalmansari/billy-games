@@ -109,7 +109,7 @@ The retry screen is split into three tabs on its right-hand side (below the resu
 - **Classes** — buy and equip Rookie, Revive, Max Speed, Limit Breaker, 9 Lives, Time Master, Troll, The Singularity, Sid, Ahmet and Billy.
 - **Maps** — preview, buy and equip the snow, tropical and desert courses.
 
-Every ride earns cash at a fixed **money : metres ratio of 1 : 10** — **$1 for every completed 10 metres** of distance (so 82 m earns $8, and 1,000 m earns $100; place bonuses are not added). Unlocks are permanent, and you can switch freely between owned items. Your cash, owned classes, equipped class, owned cars, equipped car, owned maps and equipped map are saved in `localStorage`. Whatever is equipped applies to your next ride (**Try Again**).
+Every ride earns cash at a fixed **money : metres ratio of 1 : 1** — **$1 for every completed metre** of distance (so 82 m earns $82, and 1,000 m earns $1,000; place bonuses are not added). Unlocks are permanent, and you can switch freely between owned items. Your cash, owned classes, equipped class, owned cars, equipped car, owned maps and equipped map are saved in `localStorage`. Whatever is equipped applies to your next ride (**Try Again**).
 
 #### Choose Your Car
 
