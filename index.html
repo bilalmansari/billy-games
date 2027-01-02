@@ -388,6 +388,17 @@
 
             <p class="ride-best" id="rideBest">Personal best: 0 m</p>
             <p class="ride-earning" id="rideEarning">Earned <strong>+$0</strong> this ride</p>
+
+            <div class="rebirth-box" id="rebirthBox">
+              <div class="rebirth-info">
+                <span class="eyebrow">Rebirth</span>
+                <p class="rebirth-status" id="rebirthStatus">Own every car, class and map and keep $100,000 cash to rebirth.</p>
+              </div>
+              <button class="rebirth-btn" id="rebirthBtn" type="button" disabled aria-label="Rebirth locked">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7"></path><path d="M20 4v4.5h-4.5"></path><path d="M12 8.2v4l2.6 1.6"></path></svg>
+                <span>Rebirth</span>
+              </button>
+            </div>
           </div>
 
           <div class="classes-pane shop-pane" aria-label="Garage">
@@ -518,6 +529,18 @@
           </div>
           <div class="billy-admin-grid" id="billyAdminGrid" role="group" aria-label="Pick a class to become"></div>
           <p class="billy-admin-hint">Tap a class to transform · <b>Esc</b> cancels</p>
+        </div>
+      </div>
+
+      <div class="rebirth-confirm" id="rebirthConfirm" hidden>
+        <div class="rebirth-confirm-card" role="dialog" aria-modal="true" aria-labelledby="rebirthTitle" aria-describedby="rebirthDesc">
+          <span class="eyebrow">Rebirth</span>
+          <h2 class="rebirth-confirm-title" id="rebirthTitle">Reset everything?</h2>
+          <p class="rebirth-confirm-desc" id="rebirthDesc">Rebirth wipes your whole garage: every car, class and map, all cash, your personal best and any testing boosts. You’ll start again from nothing — Rusty, Rookie, Alpine Pass and $0.</p>
+          <div class="rebirth-confirm-actions">
+            <button class="rebirth-cancel" id="rebirthCancel" type="button">Cancel</button>
+            <button class="rebirth-go" id="rebirthConfirmBtn" type="button">Rebirth — reset everything</button>
+          </div>
         </div>
       </div>
 

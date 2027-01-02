@@ -111,6 +111,24 @@ The retry screen is split into three tabs on its right-hand side (below the resu
 
 Every ride earns cash at a fixed **money : metres ratio of 1 : 1** — **$1 for every completed metre** of distance (so 82 m earns $82, and 1,000 m earns $1,000; place bonuses are not added). Unlocks are permanent, and you can switch freely between owned items. Your cash, owned classes, equipped class, owned cars, equipped car, owned maps and equipped map are saved in `localStorage`. Whatever is equipped applies to your next ride (**Try Again**).
 
+#### Rebirth
+
+A **Rebirth** panel sits in the result column of the retry screen, under the cash earned. It stays locked until you have literally bought everything in the game **and** still have cash left over:
+
+- **All 7 cars** owned (Rusty, Spark, Neon, Apex GT, Vortex RS, Phantom X, Billy Hyper)
+- **All 11 classes** owned (Rookie, Revive, Max Speed, Limit Breaker, 9 Lives, Time Master, Troll, The Singularity, Sid, Ahmet, Billy)
+- **All 3 maps** owned (Alpine Pass, Tropic Coast, Dust Canyon)
+- **$100,000 cash** on hand *after* buying all of that (the ∞ Bank testing flag counts as meeting the cash requirement)
+
+While locked, the panel shows your progress — e.g. `cars 1/7 · classes 1/11 · maps 1/3 · cash $0 / $100,000` — and updates live as you buy things. When every requirement is met the button turns purple, glows and becomes clickable.
+
+Clicking **Rebirth** asks **“Reset everything?”** for confirmation:
+
+- **Cancel**, `Esc` or clicking the dimmed backdrop backs out with nothing changed.
+- **Rebirth — reset everything** wipes the whole profile back to a brand-new start: **$0 cash**, **every car, class and map removed** except the free starters (**Rusty**, **Rookie** and **Alpine Pass**), **personal best reset to 0**, and the infinite-money testing flag switched off. Your saved `localStorage` profile is rewritten to that starter state immediately.
+- The retry card changes to **“Reborn.”** with a summary, the garage refreshes to show everything locked again, and **Try Again** starts a fresh ride as Rookie in the Rusty on Alpine Pass.
+- Rebirth gives no extra currency or reward — it only resets you to the very beginning.
+
 #### Choose Your Car
 
 Rusty is free and ready from the very first ride. Every car above it is faster and looks and sounds meaner than the last:

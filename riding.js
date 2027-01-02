@@ -113,6 +113,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
     earning: $('rideEarning'),
     bank: $('rideBank'),
     infiniteToggle: $('infiniteToggle'),
+    rebirthBox: $('rebirthBox'),
+    rebirthStatus: $('rebirthStatus'),
+    rebirthBtn: $('rebirthBtn'),
+    rebirthConfirm: $('rebirthConfirm'),
+    rebirthConfirmBtn: $('rebirthConfirmBtn'),
+    rebirthCancel: $('rebirthCancel'),
     classGrid: $('classGrid'),
     classHint: $('classHint'),
     shopTabClasses: $('shopTabClasses'),
@@ -278,6 +284,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
   const LIMIT_BREAKER_BONUS = 100 / 3.6;
   // Money : metres = 1 : 1 — one dollar for every completed metre.
   const MONEY_PER_METER = 1;
+  // Rebirth unlocks once every shop item is owned and this much cash is spare.
+  const REBIRTH_MIN_CASH = 100000;
   const REVIVE_DISTANCE = 50;
   const REVIVE_INVULN = 1.6;
   const ABILITY_RING_RADIUS = 31;
@@ -1266,6 +1274,126 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
         ? 'Infinite money is ON (testing) — click to turn off'
         : 'Testing: click to toggle infinite money';
     }
+    updateRebirthUI();
+  }
+
+  /* ---------- Rebirth: own everything + $100,000, then wipe back to the start ---------- */
+
+  function getRebirthProgress() {
+    const carsOwned = CAR_DEFS.filter((def) => state.carsOwned.includes(def.id)).length;
+    const classesOwned = CLASS_DEFS.filter((def) => state.owned.includes(def.id)).length;
+    const mapsOwned = MAP_DEFS.filter((def) => state.mapsOwned.includes(def.id)).length;
+    const carsTotal = CAR_DEFS.length;
+    const classesTotal = CLASS_DEFS.length;
+    const mapsTotal = MAP_DEFS.length;
+    const ownsAll = carsOwned === carsTotal && classesOwned === classesTotal && mapsOwned === mapsTotal;
+    const cashOk = state.infiniteMoney || state.cash >= REBIRTH_MIN_CASH;
+    return {
+      eligible: ownsAll && cashOk,
+      ownsAll,
+      cashOk,
+      carsOwned,
+      carsTotal,
+      classesOwned,
+      classesTotal,
+      mapsOwned,
+      mapsTotal,
+    };
+  }
+
+  function updateRebirthUI() {
+    if (!dom.rebirthBtn || !dom.rebirthStatus) return;
+    const info = getRebirthProgress();
+    const cashLabel = state.infiniteMoney ? '∞' : formatCash(state.cash);
+    dom.rebirthBtn.disabled = !info.eligible;
+    dom.rebirthBtn.classList.toggle('is-ready', info.eligible);
+    if (dom.rebirthBox) dom.rebirthBox.classList.toggle('is-ready', info.eligible);
+    dom.rebirthStatus.textContent = info.eligible
+      ? 'Ready! Rebirth wipes everything and restarts you with Rusty, Rookie, Alpine Pass and $0.'
+      : `To rebirth, own everything and hold ${formatCash(REBIRTH_MIN_CASH)}: cars ${info.carsOwned}/${info.carsTotal} · classes ${info.classesOwned}/${info.classesTotal} · maps ${info.mapsOwned}/${info.mapsTotal} · cash ${cashLabel} / ${formatCash(REBIRTH_MIN_CASH)}`;
+    dom.rebirthBtn.title = info.eligible ? 'Rebirth — reset all progress to the start' : 'Rebirth locked';
+    dom.rebirthBtn.setAttribute('aria-label', info.eligible
+      ? 'Rebirth: reset all progress to the very start'
+      : `Rebirth locked. Cars ${info.carsOwned} of ${info.carsTotal}, classes ${info.classesOwned} of ${info.classesTotal}, maps ${info.mapsOwned} of ${info.mapsTotal}, cash ${state.infiniteMoney ? 'infinite' : formatCash(state.cash)} of ${formatCash(REBIRTH_MIN_CASH)}.`);
+  }
+
+  function openRebirthConfirm() {
+    const info = getRebirthProgress();
+    if (!info.eligible) {
+      updateRebirthUI();
+      return false;
+    }
+    state.rebirthOpen = true;
+    dom.rebirthConfirm.hidden = false;
+    void dom.rebirthConfirm.offsetWidth;
+    dom.rebirthConfirm.classList.add('is-visible');
+    dom.rebirthConfirmBtn.focus({ preventScroll: true });
+    return true;
+  }
+
+  function closeRebirthConfirm() {
+    if (!state.rebirthOpen) return;
+    state.rebirthOpen = false;
+    dom.rebirthConfirm.classList.remove('is-visible');
+    dom.rebirthConfirm.hidden = true;
+    if (dom.rebirthBtn && !dom.rebirthBtn.disabled) dom.rebirthBtn.focus({ preventScroll: true });
+  }
+
+  function applyRebirth() {
+    const info = getRebirthProgress();
+    if (!info.eligible) {
+      updateRebirthUI();
+      return false;
+    }
+    state.rebirthOpen = false;
+    dom.rebirthConfirm.classList.remove('is-visible');
+    dom.rebirthConfirm.hidden = true;
+
+    // Back to a brand-new profile: nothing bought, no cash, no best distance,
+    // no testing boost and only the free starter items.
+    state.cash = 0;
+    state.best = 0;
+    storeBest(0);
+    state.owned = ['rookie'];
+    state.equipped = 'rookie';
+    state.carsOwned = ['rusty'];
+    state.equippedCar = 'rusty';
+    state.selectedCarId = 'rusty';
+    state.mapsOwned = ['alpine'];
+    state.equippedMap = 'alpine';
+    state.selectedMapId = 'alpine';
+    state.runClass = 'rookie';
+    state.runCar = 'rusty';
+    state.runMap = 'alpine';
+    state.infiniteMoney = false;
+    try {
+      window.localStorage.setItem(INFINITE_KEY, '0');
+    } catch {
+      /* storage can be unavailable */
+    }
+    persistProfile();
+
+    // Turn the ride-over card into a Rebirth summary.
+    dom.overReason.textContent = 'Rebirth complete';
+    dom.overTitle.textContent = 'Reborn.';
+    dom.overDesc.textContent = 'Everything was wiped — every car, class, map, dollar and your personal best. You start again with Rusty, Rookie, Alpine Pass and $0.';
+    dom.finalDistance.textContent = formatMeters(0);
+    dom.finalPlace.innerHTML = '– <small>/ 6</small>';
+    dom.best.textContent = 'Personal best: 0 m';
+    dom.best.classList.remove('is-new');
+    dom.earning.innerHTML = 'Earned <strong>+$0</strong> this ride';
+    state.result = null;
+
+    updateBankDisplays();
+    renderClassUI();
+    renderCarUI();
+    renderMapUI();
+    updateRebirthUI();
+    setClassHint('Rebirth complete — you have nothing again. Pick a class to buy or equip for your next ride.', 'good');
+    setGarageHint('Rebirth complete — Rusty is free again. Earn cash to buy faster cars.', 'good');
+    setMapHint('Rebirth complete — Alpine Pass is equipped. Buy Tropic Coast and Dust Canyon again when you can.', 'good');
+    dom.again.focus({ preventScroll: true });
+    return true;
   }
 
   function toggleInfiniteMoney() {
@@ -1388,6 +1516,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
     billyUltCooldown: 0,
     billySavedRevives: 0,
     billyTransformCount: 0,
+    rebirthOpen: false,
     reviveUsed: false,
     abilityCooldown: 0,
     boostFx: 0,
@@ -8041,6 +8170,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
     state.paused = false;
     dom.pauseOverlay.classList.remove('is-visible');
     dom.pauseOverlay.hidden = true;
+    state.rebirthOpen = false;
+    if (dom.rebirthConfirm) {
+      dom.rebirthConfirm.classList.remove('is-visible');
+      dom.rebirthConfirm.hidden = true;
+    }
 
     dom.gameover.classList.remove('is-visible');
     dom.gameover.hidden = true;
@@ -10073,6 +10207,28 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
       return;
     }
 
+    // Rebirth confirmation: Esc cancels; Tab stays inside the dialog.
+    if (state.rebirthOpen) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRebirthConfirm();
+        return;
+      }
+      if (event.key === 'Tab') {
+        const focusables = [dom.rebirthCancel, dom.rebirthConfirmBtn].filter((el) => el && !el.disabled);
+        if (focusables.length) {
+          const index = focusables.indexOf(document.activeElement);
+          const step = event.shiftKey ? -1 : 1;
+          const next = index === -1
+            ? (event.shiftKey ? focusables.length - 1 : 0)
+            : (index + step + focusables.length) % focusables.length;
+          event.preventDefault();
+          focusables[next].focus();
+        }
+      }
+      return;
+    }
+
     if (state.viewerOpen) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -10667,6 +10823,23 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
       dom.infiniteToggle.blur();
     });
 
+    // Rebirth: opens a confirmation card; confirming wipes everything.
+    dom.rebirthBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      openRebirthConfirm();
+    });
+    dom.rebirthConfirmBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      applyRebirth();
+    });
+    dom.rebirthCancel.addEventListener('click', (event) => {
+      event.preventDefault();
+      closeRebirthConfirm();
+    });
+    dom.rebirthConfirm.addEventListener('click', (event) => {
+      if (event.target === dom.rebirthConfirm) closeRebirthConfirm();
+    });
+
     // Pause / resume.
     dom.pauseBtn.addEventListener('click', (event) => {
       event.preventDefault();
@@ -10769,6 +10942,21 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
       owned: [...state.owned],
       equipped: state.equipped,
       runClass: state.runClass,
+      rebirth: (() => {
+        const r = getRebirthProgress();
+        return {
+          eligible: r.eligible,
+          ownsAll: r.ownsAll,
+          cashOk: r.cashOk,
+          carsOwned: r.carsOwned,
+          carsTotal: r.carsTotal,
+          classesOwned: r.classesOwned,
+          classesTotal: r.classesTotal,
+          mapsOwned: r.mapsOwned,
+          mapsTotal: r.mapsTotal,
+        };
+      })(),
+      rebirthOpen: state.rebirthOpen,
       reviveUsed: state.reviveUsed,
       revivesLeft: state.revivesLeft,
       infiniteMoney: state.infiniteMoney,

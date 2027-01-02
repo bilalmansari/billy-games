@@ -5560,3 +5560,233 @@ button.classes-bank:focus-visible {
     grid-template-columns: repeat(2, 40px);
   }
 }
+
+/* ======================================================================
+   Rebirth: unlock when everything is owned and $100,000 is in the bank;
+   confirming wipes all progress back to the starter state.
+   ====================================================================== */
+
+.rebirth-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 11px 12px;
+  background: linear-gradient(180deg, #fbf9ff, #f2edff);
+  border: 1px solid #e3dbff;
+  border-radius: 16px;
+}
+
+.rebirth-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rebirth-info .eyebrow {
+  color: #6b46ff;
+  font-size: 9px;
+}
+
+.rebirth-status {
+  margin: 0;
+  color: #5e5a70;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rebirth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #8b5cf6, #5b21b6);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 10px 18px -12px rgba(91, 33, 182, 0.85);
+  transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+}
+
+.rebirth-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.rebirth-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.rebirth-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rebirth-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.rebirth-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  filter: saturate(0.4);
+  background: linear-gradient(180deg, #b9b4c9, #8f8aa0);
+  box-shadow: none;
+}
+
+.rebirth-btn.is-ready {
+  animation: rebirth-glow 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes rebirth-glow {
+  from { box-shadow: 0 10px 18px -12px rgba(91, 33, 182, 0.85); }
+  to { box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.4), 0 10px 24px -10px rgba(124, 58, 237, 0.95); }
+}
+
+.rebirth-confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 135;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(7, 12, 22, 0.68);
+  -webkit-backdrop-filter: blur(14px) saturate(0.85);
+  backdrop-filter: blur(14px) saturate(0.85);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.rebirth-confirm[hidden] {
+  display: none;
+}
+
+.rebirth-confirm.is-visible {
+  opacity: 1;
+}
+
+.rebirth-confirm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(440px, 100%);
+  margin: auto;
+  padding: 26px 24px 20px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 46px 104px -30px rgba(0, 0, 0, 0.65),
+    0 10px 26px -14px rgba(0, 0, 0, 0.32);
+  transform: translateY(10px) scale(0.98);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+.rebirth-confirm.is-visible .rebirth-confirm-card {
+  transform: translateY(0) scale(1);
+}
+
+.rebirth-confirm-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Avenir Next", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.rebirth-confirm-desc {
+  margin: 0;
+  color: #5f5f5a;
+  font-size: 13px;
+  line-height: 1.48;
+}
+
+.rebirth-confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rebirth-cancel,
+.rebirth-go {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.rebirth-cancel {
+  color: var(--ink);
+  background: #f1f1ec;
+  border: 1px solid #e0e0da;
+}
+
+.rebirth-go {
+  color: #fff;
+  background: linear-gradient(180deg, #8b5cf6, #5b21b6);
+  border: 0;
+  box-shadow: 0 10px 18px -12px rgba(91, 33, 182, 0.85);
+}
+
+.rebirth-cancel:hover,
+.rebirth-go:hover {
+  filter: brightness(1.06);
+}
+
+.rebirth-cancel:active,
+.rebirth-go:active {
+  transform: scale(0.97);
+}
+
+.rebirth-cancel:focus-visible,
+.rebirth-go:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 440px) {
+  .rebirth-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rebirth-btn {
+    width: 100%;
+    height: 44px;
+  }
+  .rebirth-confirm-actions {
+    flex-direction: column-reverse;
+  }
+  .rebirth-confirm-title {
+    font-size: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rebirth-btn.is-ready {
+    animation: none;
+  }
+}
