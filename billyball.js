@@ -23,6 +23,11 @@ import * as THREE from 'three';
     bestRally: $('bbBestRally'),
     alive: $('bbAlive'),
     banner: $('bbBanner'),
+    difficulty: $('bbDifficulty'),
+    difficultyDesc: $('bbDifficultyDesc'),
+    aimName: $('bbAimName'),
+    aimPrev: $('bbAimPrev'),
+    aimNext: $('bbAimNext'),
     muteBtn: $('bbMuteBtn'),
     pauseBtn: $('bbPauseBtn'),
     roster: $('bbRoster'),
@@ -30,6 +35,10 @@ import * as THREE from 'three';
     incomingKicker: $('bbIncomingKicker'),
     incomingText: $('bbIncomingText'),
     parryBtn: $('bbParryBtn'),
+    parryCd: $('bbParryCd'),
+    stick: $('bbStick'),
+    stickBase: $('bbStickBase'),
+    stickKnob: $('bbStickKnob'),
     countdown: $('bbCountdown'),
     countdownNum: $('bbCountdownNum'),
     pause: $('bbPause'),
@@ -57,20 +66,43 @@ import * as THREE from 'three';
     ballSpeedStep: 0.55,
     ballMaxSpeed: 17,
     parryWindow: 0.58,
+    parryCooldown: 2.0,
     playerHp: 3,
     botHp: 2,
     swingDuration: 0.3,
+    playerMoveSpeed: 6.4,
+    moveRadius: 9.55,
+    centerKeepOut: 1.35,
+    fighterSpacing: 1.18,
     maxDt: 0.05,
   });
 
+  const DIFFICULTY_KEY = 'billy-games-billy-ball-difficulty';
+
+  // Bot difficulty presets: chance that a bot deflects an incoming ball.
+  const DIFFICULTIES = Object.freeze({
+    easy: { id: 'easy', label: 'Easy', skill: 0.18, desc: 'Bots consistently miss' },
+    medium: { id: 'medium', label: 'Medium', skill: 0.45, desc: 'Bots miss a little more rarely' },
+    hard: { id: 'hard', label: 'Hard', skill: 0.8, desc: 'Bots deflect consistently' },
+    impossible: { id: 'impossible', label: 'Impossible', skill: 1, desc: 'Bots deflect every time — full chance' },
+  });
+  const DIFFICULTY_ORDER = ['easy', 'medium', 'hard', 'impossible'];
+
   const FIGHTER_DEFS = Object.freeze([
-    { id: 'you', name: 'You', isPlayer: true, skin: 0xf2c6a0, shirt: 0x2563eb, cap: 0xffd166, accent: 0x5fe6ff, dot: '#4f8dff', skill: 1 },
-    { id: 'blaze', name: 'Blaze', skin: 0xd99a6c, shirt: 0xf97316, cap: 0x7f1d1d, accent: 0xffe08a, dot: '#ff7a3d', skill: 0.50 },
-    { id: 'nova', name: 'Nova', skin: 0xf3c9a5, shirt: 0x10b981, cap: 0x064e3b, accent: 0xd1fae5, dot: '#34d399', skill: 0.58 },
-    { id: 'venom', name: 'Venom', skin: 0xc68642, shirt: 0x7c3aed, cap: 0x2e1065, accent: 0xede9fe, dot: '#a78bfa', skill: 0.64 },
-    { id: 'volt', name: 'Volt', skin: 0xf5d0b0, shirt: 0xeab308, cap: 0x713f12, accent: 0xfef9c3, dot: '#facc15', skill: 0.70 },
-    { id: 'comet', name: 'Comet', skin: 0xe8b48c, shirt: 0xdb2777, cap: 0x831843, accent: 0xfce7f3, dot: '#f472b6', skill: 0.76 },
+    { id: 'you', name: 'You', isPlayer: true, skin: 0xf2c6a0, shirt: 0x2563eb, cap: 0xffd166, accent: 0x5fe6ff, dot: '#4f8dff', moveSpeed: 6.4 },
+    { id: 'blaze', name: 'Blaze', skin: 0xd99a6c, shirt: 0xf97316, cap: 0x7f1d1d, accent: 0xffe08a, dot: '#ff7a3d', moveSpeed: 3.5 },
+    { id: 'nova', name: 'Nova', skin: 0xf3c9a5, shirt: 0x10b981, cap: 0x064e3b, accent: 0xd1fae5, dot: '#34d399', moveSpeed: 2.7 },
+    { id: 'venom', name: 'Venom', skin: 0xc68642, shirt: 0x7c3aed, cap: 0x2e1065, accent: 0xede9fe, dot: '#a78bfa', moveSpeed: 3.0 },
+    { id: 'volt', name: 'Volt', skin: 0xf5d0b0, shirt: 0xeab308, cap: 0x713f12, accent: 0xfef9c3, dot: '#facc15', moveSpeed: 2.5 },
+    { id: 'comet', name: 'Comet', skin: 0xe8b48c, shirt: 0xdb2777, cap: 0x831843, accent: 0xfce7f3, dot: '#f472b6', moveSpeed: 3.8 },
   ]);
+
+  const MOVE_KEY_MAP = Object.freeze({
+    ArrowUp: 'up', KeyW: 'up',
+    ArrowDown: 'down', KeyS: 'down',
+    ArrowLeft: 'left', KeyA: 'left',
+    ArrowRight: 'right', KeyD: 'right',
+  });
 
   const UP = new THREE.Vector3(0, 1, 0);
   const tmpV = new THREE.Vector3();
@@ -89,6 +121,9 @@ import * as THREE from 'three';
   let aimMat = null;
   let parryHalo = null;
   let parryHaloMat = null;
+  let aimRing = null;
+  let aimRingMat = null;
+  let aimRingInner = null;
   let trailLine = null;
   let trailGeometry = null;
   let trailHistory = [];
@@ -131,8 +166,14 @@ import * as THREE from 'three';
     },
     stats: { parries: 0, bestRally: 0, eliminations: 0, hitsTaken: 0 },
     result: null,
-    playerSwingCooldown: 0,
+    parryCooldown: 0,
     cameraShake: 0,
+    difficulty: 'medium',
+    aimTargetId: null,
+    moveKeys: { up: false, down: false, left: false, right: false },
+    joyX: 0,
+    joyZ: 0,
+    joyPointer: null,
     muted: false,
     audio: { ctx: null, master: null },
     debugThrowerTarget: null,
@@ -151,6 +192,147 @@ import * as THREE from 'three';
   };
 
   const hexColor = (value) => `#${value.toString(16).padStart(6, '0')}`;
+
+  /* ---------------------------------------------------------------------
+     Difficulty + bot deflect planning
+     --------------------------------------------------------------------- */
+
+  function loadDifficulty() {
+    try {
+      const saved = window.localStorage.getItem(DIFFICULTY_KEY);
+      if (saved && DIFFICULTIES[saved]) return saved;
+    } catch {
+      /* storage can be unavailable */
+    }
+    return 'medium';
+  }
+
+  function saveDifficulty(id) {
+    try {
+      window.localStorage.setItem(DIFFICULTY_KEY, id);
+    } catch {
+      /* storage can be unavailable */
+    }
+  }
+
+  function currentDifficulty() {
+    return DIFFICULTIES[state.difficulty] || DIFFICULTIES.medium;
+  }
+
+  function updateDifficultyUI() {
+    if (!dom.difficulty) return;
+    const info = currentDifficulty();
+    const buttons = dom.difficulty.querySelectorAll('button[data-difficulty]');
+    for (const btn of buttons) {
+      const id = btn.dataset.difficulty;
+      const active = id === state.difficulty;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+    if (dom.difficultyDesc) dom.difficultyDesc.textContent = `${info.label} — ${info.desc}`;
+    dom.difficulty.setAttribute('aria-label', `Bot difficulty: ${info.label}. ${info.desc}.`);
+  }
+
+  function setDifficulty(id) {
+    if (!DIFFICULTIES[id]) return false;
+    const changed = state.difficulty !== id;
+    state.difficulty = id;
+    saveDifficulty(id);
+    updateDifficultyUI();
+    // Apply the new skill live to a bot that is already waiting for the ball.
+    if (state.initialized && state.phase === 'flight' && state.ball.active && state.ball.target
+        && !state.ball.target.isPlayer && state.ball.target.alive
+        && state.ball.target.parryPlan && !state.ball.target.parryPlan.swung) {
+      planBotParry(state.ball.target);
+    }
+    if (changed && state.initialized && state.phase !== 'gameover' && state.phase !== 'idle') {
+      // Small feedback only when it will not bury an incoming-ball warning.
+      if (!(state.phase === 'flight' && state.ball.active && state.ball.target && state.ball.target.isPlayer)) {
+        setBanner(`Bot skill: ${DIFFICULTIES[id].label} — ${DIFFICULTIES[id].desc}.`, '');
+      }
+    }
+    return changed;
+  }
+
+  // Rolls whether a bot will deflect the next ball sent to it, and when.
+  function planBotParry(target) {
+    let forced = state.debugBotParryResult;
+    if (Object.prototype.hasOwnProperty.call(state.debugBotParryOverrides, target.def.id)) {
+      forced = state.debugBotParryOverrides[target.def.id];
+      delete state.debugBotParryOverrides[target.def.id];
+    }
+    const skill = currentDifficulty().skill;
+    const willParry = typeof forced === 'boolean' ? forced : Math.random() < skill;
+    target.parryPlan = {
+      willParry,
+      at: willParry ? 0.025 + Math.random() * 0.075 : -1,
+      swung: false,
+    };
+    return target.parryPlan;
+  }
+
+  /* ---------------------------------------------------------------------
+     Aiming: choose which living bot your next parry is sent to
+     --------------------------------------------------------------------- */
+
+  function aimableBots() {
+    return state.fighters.filter((f) => !f.isPlayer && f.alive);
+  }
+
+  function currentAimTarget() {
+    return state.fighters.find((f) => f.def.id === state.aimTargetId && f.alive && !f.isPlayer) || null;
+  }
+
+  function updateAimUI() {
+    const target = currentAimTarget();
+    if (dom.aimName) dom.aimName.textContent = target ? target.name : '—';
+    if (dom.roster) {
+      const cards = dom.roster.querySelectorAll('.bb-roster-card');
+      for (const card of cards) {
+        const isAim = Boolean(target && card.dataset.fighter === target.def.id);
+        card.classList.toggle('is-aim', isAim);
+        card.setAttribute('aria-pressed', String(isAim));
+      }
+    }
+  }
+
+  function setAimTarget(id, announce = false) {
+    const target = state.fighters.find((f) => f.def.id === id && f.alive && !f.isPlayer);
+    if (!target) return false;
+    state.aimTargetId = target.def.id;
+    updateAimUI();
+    if (announce && state.active && state.phase !== 'gameover' && state.phase !== 'idle') {
+      const incoming = state.phase === 'flight' && state.ball.active && state.ball.target && state.ball.target.isPlayer;
+      if (!incoming) setBanner(`Aim locked on ${target.name}!`, 'lock');
+    }
+    return true;
+  }
+
+  function ensureAimTarget() {
+    if (currentAimTarget()) {
+      updateAimUI();
+      return;
+    }
+    const bots = aimableBots();
+    state.aimTargetId = bots.length ? bots[0].def.id : null;
+    updateAimUI();
+  }
+
+  function cycleAim(dir) {
+    const bots = aimableBots();
+    if (!bots.length) return null;
+    const idx = bots.findIndex((f) => f.def.id === state.aimTargetId);
+    const next = idx === -1
+      ? (dir > 0 ? 0 : bots.length - 1)
+      : (idx + dir + bots.length) % bots.length;
+    state.aimTargetId = bots[next].def.id;
+    updateAimUI();
+    if (state.active && state.phase !== 'gameover' && state.phase !== 'idle') {
+      const incoming = state.phase === 'flight' && state.ball.active && state.ball.target && state.ball.target.isPlayer;
+      if (!incoming) setBanner(`Aim locked on ${bots[next].name}!`, 'lock');
+    }
+    return bots[next].def.id;
+  }
 
   /* ---------------------------------------------------------------------
      Small audio synth
@@ -618,6 +800,16 @@ import * as THREE from 'three';
         baseX,
         baseZ,
         baseRy,
+        posX: baseX,
+        posZ: baseZ,
+        moveDx: 0,
+        moveDz: 0,
+        moving: false,
+        faceRy: baseRy,
+        wanderX: baseX,
+        wanderZ: baseZ,
+        wanderTimer: 0.15 + i * 0.09,
+        moveSpeed: def.moveSpeed,
         armBaseX: 0.18,
         bobPhase: i * 1.17,
         hp: maxHp,
@@ -862,6 +1054,28 @@ import * as THREE from 'three';
     parryHalo.renderOrder = 18;
     parryHalo.visible = false;
     scene.add(parryHalo);
+
+    // Gold floor ring marking the bot your next parry will be aimed at.
+    aimRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffe066,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    aimRing = new THREE.Group();
+    const aimOuter = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.05, 8, 48), aimRingMat);
+    aimOuter.rotation.x = Math.PI / 2;
+    aimRing.add(aimOuter);
+    aimRingInner = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.03, 8, 36), aimRingMat);
+    aimRingInner.rotation.x = Math.PI / 2;
+    aimRing.add(aimRingInner);
+    const aimPointer = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 4), aimRingMat);
+    aimPointer.position.y = 0.16;
+    aimPointer.rotation.x = Math.PI;
+    aimRing.add(aimPointer);
+    aimRing.visible = false;
+    scene.add(aimRing);
   }
 
   function buildParticles() {
@@ -984,6 +1198,8 @@ import * as THREE from 'three';
     buildParticles();
     bindEvents();
 
+    state.difficulty = loadDifficulty();
+    updateDifficultyUI();
     state.initialized = true;
     resizeRenderer();
     resetMatch();
@@ -1096,15 +1312,17 @@ import * as THREE from 'three';
       )).join('');
       const label = f.alive ? `${f.def.name}: ${f.hp} of ${f.maxHp} hearts` : `${f.def.name}: out`;
       return `
-        <div class="bb-roster-card${f.isPlayer ? ' is-player' : ''}${f.alive ? '' : ' is-out'}" data-fighter="${f.def.id}" role="listitem" aria-label="${label}">
+        <button class="bb-roster-card${f.isPlayer ? ' is-player' : ''}${f.alive ? '' : ' is-out'}" type="button" data-fighter="${f.def.id}" role="listitem" aria-label="${label}" aria-pressed="false">
           <span class="bb-roster-dot" style="--dot:${f.def.dot}"></span>
           <span class="bb-roster-name">${f.def.name}</span>
           <span class="bb-roster-hearts" aria-hidden="true">${hearts}</span>
+          <span class="bb-roster-aim" aria-hidden="true">◎</span>
           <span class="bb-roster-out" aria-hidden="true">OUT</span>
-        </div>
+        </button>
       `;
     }).join('');
     applyRosterTarget();
+    updateAimUI();
   }
 
   function applyRosterTarget() {
@@ -1140,6 +1358,7 @@ import * as THREE from 'three';
   function updateDynamicHud(force = false) {
     let incomingVisible = false;
     let inWindow = false;
+    const cooling = state.parryCooldown > 0.001;
     if (state.phase === 'flight' && state.ball.active && state.ball.target && state.ball.target.alive && state.player.alive) {
       if (state.ball.target.isPlayer) {
         incomingVisible = true;
@@ -1148,20 +1367,37 @@ import * as THREE from 'three';
         inWindow = tti <= CONFIG.parryWindow;
       }
     }
-    const parryKey = `${incomingVisible}|${inWindow}|${state.playerSwingCooldown > 0.01}`;
+    const cdTenths = cooling ? Math.ceil(state.parryCooldown * 10) : 0;
+    const parryKey = `${incomingVisible}|${inWindow}|${cooling}|${cdTenths}`;
     if (force || state.hud.parryKey !== parryKey) {
       state.hud.parryKey = parryKey;
+      const live = incomingVisible && inWindow && !cooling;
       if (dom.incoming) {
         dom.incoming.hidden = !incomingVisible;
-        dom.incoming.classList.toggle('is-live', incomingVisible && inWindow);
+        dom.incoming.classList.toggle('is-live', live);
+        dom.incoming.classList.toggle('is-cooling', incomingVisible && cooling);
       }
-      if (dom.incomingKicker) dom.incomingKicker.textContent = inWindow ? 'NOW!' : 'Incoming…';
-      if (dom.incomingText) dom.incomingText.textContent = inWindow ? 'CLICK TO PARRY!' : 'GET READY TO CLICK';
+      if (dom.incomingKicker) {
+        dom.incomingKicker.textContent = cooling && incomingVisible
+          ? 'DEFLECT COOLDOWN'
+          : inWindow ? 'NOW!' : 'Incoming…';
+      }
+      if (dom.incomingText) {
+        dom.incomingText.textContent = cooling && incomingVisible
+          ? 'BRACE YOURSELF!'
+          : inWindow ? 'CLICK TO PARRY!' : 'GET READY TO CLICK';
+      }
       if (dom.parryBtn) {
         dom.parryBtn.classList.toggle('is-incoming', incomingVisible);
-        dom.parryBtn.classList.toggle('is-live', incomingVisible && inWindow);
-        dom.parryBtn.classList.toggle('is-cooling', state.playerSwingCooldown > 0.01);
+        dom.parryBtn.classList.toggle('is-live', live);
+        dom.parryBtn.classList.toggle('is-cooling', cooling);
+        if (cooling) {
+          dom.parryBtn.setAttribute('aria-label', `Parry the ball — deflect cooldown ${(cdTenths / 10).toFixed(1)} seconds left`);
+        } else {
+          dom.parryBtn.setAttribute('aria-label', incomingVisible && inWindow ? 'Parry the ball now!' : 'Parry the ball');
+        }
       }
+      if (dom.parryCd) dom.parryCd.textContent = cooling ? (cdTenths / 10).toFixed(1) : '';
     }
   }
 
@@ -1186,9 +1422,15 @@ import * as THREE from 'three';
     state.introStep = 0;
     state.waitLeft = 0;
     state.windupLeft = 0;
-    state.playerSwingCooldown = 0;
+    state.parryCooldown = 0;
     state.cameraShake = 0;
     state.result = null;
+    state.moveKeys = { up: false, down: false, left: false, right: false };
+    state.joyX = 0;
+    state.joyZ = 0;
+    state.joyPointer = null;
+    resetJoystickVisual();
+    state.aimTargetId = null;
     state.reticleTargetId = null;
     state.stats = { parries: 0, bestRally: 0, eliminations: 0, hitsTaken: 0 };
     state.debugThrowerTarget = null;
@@ -1216,6 +1458,7 @@ import * as THREE from 'three';
     reticle.visible = false;
     aimBeam.visible = false;
     parryHalo.visible = false;
+    if (aimRing) aimRing.visible = false;
     clearParticles();
 
     dom.gameover.hidden = true;
@@ -1239,6 +1482,15 @@ import * as THREE from 'three';
       f.swingT = -1;
       f.parryPlan = null;
       f.parries = 0;
+      f.posX = f.baseX;
+      f.posZ = f.baseZ;
+      f.moveDx = 0;
+      f.moveDz = 0;
+      f.moving = false;
+      f.faceRy = f.baseRy;
+      f.wanderX = f.baseX;
+      f.wanderZ = f.baseZ;
+      f.wanderTimer = 0.15 + f.index * 0.09;
       f.root.visible = true;
       f.root.scale.setScalar(1);
       f.root.position.set(f.baseX, 0.025, f.baseZ);
@@ -1258,9 +1510,11 @@ import * as THREE from 'three';
 
     updateRoster();
     updateRosterTarget(null);
+    ensureAimTarget();
     updateHeartsHud();
     updateBanner('Get ready…', '');
     updateDynamicHud(true);
+    updateDifficultyUI();
     updatePauseButton();
     updateCamera(0);
 
@@ -1458,19 +1712,7 @@ import * as THREE from 'three';
     trailLine.visible = true;
 
     target.parryPlan = null;
-    if (!target.isPlayer) {
-      let forced = state.debugBotParryResult;
-      if (Object.prototype.hasOwnProperty.call(state.debugBotParryOverrides, target.def.id)) {
-        forced = state.debugBotParryOverrides[target.def.id];
-        delete state.debugBotParryOverrides[target.def.id];
-      }
-      const willParry = typeof forced === 'boolean' ? forced : Math.random() < target.def.skill;
-      target.parryPlan = {
-        willParry,
-        at: willParry ? 0.025 + Math.random() * 0.075 : -1,
-        swung: false,
-      };
-    }
+    if (!target.isPlayer) planBotParry(target);
     showReticle(target);
     updateRosterTarget(target.def.id);
     updateDynamicHud(true);
@@ -1484,10 +1726,24 @@ import * as THREE from 'three';
       state.debugParryTarget = null;
       if (forced) return forced;
     }
+    if (parrier.isPlayer) {
+      // Your bat sends the ball to whichever living bot you have aimed at;
+      // if that target is gone, auto-lock the next living bot.
+      const aimed = currentAimTarget();
+      if (aimed) return aimed;
+      ensureAimTarget();
+      return currentAimTarget() || alive[Math.floor(Math.random() * alive.length)];
+    }
     let pool = alive;
+    // Bots leave you alone while your deflect is cooling down if they have
+    // another bot to pick on.
+    if (state.parryCooldown > 0.001) {
+      const botsOnly = alive.filter((f) => !f.isPlayer);
+      if (botsOnly.length) pool = botsOnly;
+    }
     const prev = state.ball.sourceId;
-    if (alive.length > 1 && prev && prev !== 'thrower') {
-      const noBack = alive.filter((f) => f.def.id !== prev);
+    if (pool.length > 1 && prev && prev !== 'thrower') {
+      const noBack = pool.filter((f) => f.def.id !== prev);
       if (noBack.length) pool = noBack;
     }
     return pool[Math.floor(Math.random() * pool.length)];
@@ -1624,6 +1880,8 @@ import * as THREE from 'three';
     if (fighter.marker) fighter.marker.visible = false;
     spawnBurst(fighter.chestPos, fighter.def.accent || 0xffd166, 26, 7.5, 0.85, 0.14, 7);
     sfx.out();
+    if (state.aimTargetId === fighter.def.id) state.aimTargetId = null;
+    ensureAimTarget();
     updateRoster();
     updateHeartsHud();
   }
@@ -1645,6 +1903,7 @@ import * as THREE from 'three';
     if (reticle) reticle.visible = false;
     if (aimBeam) aimBeam.visible = false;
     if (parryHalo) parryHalo.visible = false;
+    if (aimRing) aimRing.visible = false;
     dom.pause.hidden = true;
     dom.pause.classList.remove('is-visible');
     dom.incoming.hidden = true;
@@ -1685,12 +1944,164 @@ import * as THREE from 'three';
      Per-frame updates
      --------------------------------------------------------------------- */
 
+  function angleLerp(a, b, t) {
+    let d = (b - a) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+  }
+
+  function clampFighterPos(f) {
+    const minR = CONFIG.centerKeepOut;
+    const maxR = CONFIG.moveRadius;
+    const r = Math.hypot(f.posX, f.posZ);
+    if (r < 0.0001) {
+      const a = f.isPlayer ? 0 : (f.index * Math.PI * 2) / state.fighters.length;
+      f.posX = Math.sin(a) * minR;
+      f.posZ = Math.cos(a) * minR;
+      return;
+    }
+    if (r < minR) {
+      const k = minR / r;
+      f.posX *= k;
+      f.posZ *= k;
+    } else if (r > maxR) {
+      const k = maxR / r;
+      f.posX *= k;
+      f.posZ *= k;
+    }
+  }
+
+  function chooseBotWander(f) {
+    let bx = f.posX;
+    let bz = f.posZ;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 2.3 + Math.random() * (CONFIG.moveRadius - 0.8 - 2.3);
+      const tx = Math.sin(a) * r;
+      const tz = Math.cos(a) * r;
+      let clear = Math.hypot(tx - f.posX, tz - f.posZ) >= 1.8;
+      if (clear) {
+        for (const o of state.fighters) {
+          if (o === f || !o.alive) continue;
+          if (Math.hypot(o.posX - tx, o.posZ - tz) < 1.8) {
+            clear = false;
+            break;
+          }
+        }
+      }
+      bx = tx;
+      bz = tz;
+      if (clear) break;
+    }
+    f.wanderX = bx;
+    f.wanderZ = bz;
+    f.wanderTimer = 1.4 + Math.random() * 2.1;
+  }
+
+  function updateMovement(dt) {
+    const activePlay = state.phase === 'waiting' || state.phase === 'windup' || state.phase === 'flight';
+    const player = state.player;
+    if (activePlay && player && player.alive) {
+      const k = state.moveKeys;
+      let ix = (k.right ? 1 : 0) - (k.left ? 1 : 0) + state.joyX;
+      let iz = (k.down ? 1 : 0) - (k.up ? 1 : 0) + state.joyZ;
+      const len = Math.hypot(ix, iz);
+      if (len > 1) {
+        ix /= len;
+        iz /= len;
+      }
+      if (Math.hypot(ix, iz) > 0.08) {
+        player.posX += ix * CONFIG.playerMoveSpeed * dt;
+        player.posZ += iz * CONFIG.playerMoveSpeed * dt;
+        const m = Math.hypot(ix, iz) || 1;
+        player.moveDx = ix / m;
+        player.moveDz = iz / m;
+        player.moving = true;
+      } else {
+        player.moving = false;
+        player.moveDx = 0;
+        player.moveDz = 0;
+      }
+    } else if (player) {
+      player.moving = false;
+      player.moveDx = 0;
+      player.moveDz = 0;
+    }
+
+    for (const f of state.fighters) {
+      if (f.isPlayer || !f.alive) continue;
+      if (!activePlay) {
+        f.moving = false;
+        continue;
+      }
+      f.wanderTimer -= dt;
+      if (f.wanderTimer <= 0) chooseBotWander(f);
+      const dx = f.wanderX - f.posX;
+      const dz = f.wanderZ - f.posZ;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.14) {
+        const sp = f.moveSpeed * (f.hitFlash > 0 ? 0.35 : 1);
+        const step = Math.min(d, sp * dt);
+        f.posX += (dx / d) * step;
+        f.posZ += (dz / d) * step;
+        f.moveDx = dx / d;
+        f.moveDz = dz / d;
+        f.moving = true;
+        if (d - step <= 0.14) f.wanderTimer = Math.min(f.wanderTimer, 0.15 + Math.random() * 0.5);
+      } else {
+        f.moving = false;
+      }
+    }
+
+    for (const f of state.fighters) if (f.alive) clampFighterPos(f);
+
+    // Soft body separation so nobody walks through anyone else.
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (let i = 0; i < state.fighters.length; i += 1) {
+        const a = state.fighters[i];
+        if (!a.alive) continue;
+        for (let j = i + 1; j < state.fighters.length; j += 1) {
+          const b = state.fighters[j];
+          if (!b.alive) continue;
+          let dx = b.posX - a.posX;
+          let dz = b.posZ - a.posZ;
+          let d = Math.hypot(dx, dz);
+          if (d >= CONFIG.fighterSpacing) continue;
+          if (d < 0.0001) {
+            dx = 1;
+            dz = 0;
+            d = 1;
+          }
+          const push = (CONFIG.fighterSpacing - d) * 0.5;
+          const nx = dx / d;
+          const nz = dz / d;
+          a.posX -= nx * push;
+          a.posZ -= nz * push;
+          b.posX += nx * push;
+          b.posZ += nz * push;
+        }
+      }
+      for (const f of state.fighters) if (f.alive) clampFighterPos(f);
+    }
+  }
+
   function updateFighterAnimations(dt) {
     const time = state.visualTime;
     for (const f of state.fighters) {
       if (f.alive) {
-        // Idle breathing bob and tiny bat sway.
-        f.root.position.y = 0.025 + Math.sin(time * 2.2 + f.bobPhase) * 0.03;
+        // Facing: walk where you are going, otherwise turn toward the centre.
+        const r = Math.hypot(f.posX, f.posZ);
+        const desiredRy = f.moving
+          ? Math.atan2(f.moveDx, f.moveDz)
+          : (r > 0.02 ? Math.atan2(-f.posX, -f.posZ) : f.baseRy);
+        f.faceRy = angleLerp(f.faceRy, desiredRy, 1 - Math.exp(-10 * dt));
+        f.root.rotation.y = f.faceRy;
+        f.root.rotation.x = 0;
+
+        // Idle breathing bob, plus a little run bounce while moving.
+        const runBounce = f.moving ? Math.abs(Math.sin(time * 10.5 + f.bobPhase)) * 0.065 : 0;
+        let bob = Math.sin(time * 2.2 + f.bobPhase) * 0.03 + runBounce;
         let armAngle = f.armBaseX + Math.sin(time * 2.0 + f.bobPhase) * 0.05;
         if (f.swingT >= 0) {
           f.swingT += dt;
@@ -1702,15 +2113,16 @@ import * as THREE from 'three';
           }
         }
         f.armPivot.rotation.x = armAngle;
+        let wobbleX = 0;
         if (f.hitFlash > 0) {
           f.hitFlash = Math.max(0, f.hitFlash - dt);
           const amp = f.hitFlash / 0.45;
           f.root.rotation.z = Math.sin(time * 68 + f.index) * 0.16 * amp;
-          f.root.position.x = f.baseX + Math.sin(time * 75 + f.index * 2) * 0.07 * amp;
+          wobbleX = Math.sin(time * 75 + f.index * 2) * 0.07 * amp;
         } else {
           f.root.rotation.z = 0;
-          f.root.position.x = f.baseX;
         }
+        f.root.position.set(f.posX + wobbleX, 0.025 + bob, f.posZ);
         if (f.marker) {
           f.marker.position.y = 2.85 + Math.sin(time * 3.2) * 0.08;
           f.marker.rotation.y += dt * 2.4;
@@ -1721,7 +2133,7 @@ import * as THREE from 'three';
         const ease = k * k;
         f.root.rotation.x = -1.25 * Math.min(1, f.elimT / 0.45);
         f.root.rotation.z = Math.sin(state.visualTime * 30) * 0.06 * (1 - k);
-        f.root.position.y = 0.025 - 0.25 * ease;
+        f.root.position.set(f.posX, 0.025 - 0.25 * ease, f.posZ);
         f.root.scale.setScalar(Math.max(0.01, 1 - 0.2 * ease));
         if (k >= 1) {
           f.root.visible = false;
@@ -1742,7 +2154,7 @@ import * as THREE from 'three';
     }
     const bob = Math.sin(state.visualTime * 3.4) * 0.07;
     const topY = target.isPlayer ? 3.08 : 2.78;
-    reticle.position.set(target.root.position.x, target.root.position.y + topY + bob, target.root.position.z);
+    reticle.position.set(target.posX, target.root.position.y + topY + bob, target.posZ);
     reticle.rotation.y += dt * 2.6;
     const pulse = 1 + Math.sin(state.visualTime * 7.5) * 0.075;
     reticle.scale.setScalar(pulse);
@@ -1758,22 +2170,28 @@ import * as THREE from 'three';
     const dist = ball.pos.distanceTo(state.player.chestPos);
     const tti = dist / Math.max(0.01, ball.speed);
     const inWindow = tti <= CONFIG.parryWindow;
+    const cooling = state.parryCooldown > 0.001;
     parryHalo.visible = true;
     parryHalo.position.set(
-      state.player.root.position.x,
+      state.player.posX,
       state.player.root.position.y + 1.4,
-      state.player.root.position.z + 0.25
+      state.player.posZ + 0.25
     );
     parryHalo.quaternion.copy(camera.quaternion);
     const ratio = Math.min(2.2, Math.max(0, tti) / CONFIG.parryWindow);
     let scale;
     if (inWindow) {
       scale = 0.96 + Math.sin(state.visualTime * 24) * 0.05;
-      parryHaloMat.color.setHex(0xffd166);
-      parryHaloMat.opacity = 0.95;
+      if (cooling) {
+        parryHaloMat.color.setHex(0xff6b6b);
+        parryHaloMat.opacity = 0.8;
+      } else {
+        parryHaloMat.color.setHex(0xffd166);
+        parryHaloMat.opacity = 0.95;
+      }
     } else {
       scale = 0.92 + Math.min(1.8, ratio - 1) * 0.55;
-      parryHaloMat.color.setHex(0x5fe6ff);
+      parryHaloMat.color.setHex(cooling ? 0xff9a8a : 0x5fe6ff);
       parryHaloMat.opacity = 0.72;
     }
     parryHalo.scale.setScalar(scale);
@@ -1790,10 +2208,24 @@ import * as THREE from 'three';
     camera.lookAt(cameraLook.x, cameraLook.y, cameraLook.z);
   }
 
+  function updateAimRing(dt) {
+    if (!aimRing) return;
+    const target = currentAimTarget();
+    const show = Boolean(target) && state.active && state.phase !== 'gameover' && state.phase !== 'idle';
+    aimRing.visible = show;
+    if (!show) return;
+    aimRing.position.set(target.posX, 0.06, target.posZ);
+    aimRing.rotation.y += dt * 1.4;
+    const pulse = 1 + Math.sin(state.visualTime * 5.2) * 0.06;
+    aimRing.scale.setScalar(pulse);
+    aimRingMat.opacity = 0.72 + Math.sin(state.visualTime * 5.2) * 0.2;
+  }
+
   function update(dt) {
     state.visualTime += dt;
-    if (state.playerSwingCooldown > 0) state.playerSwingCooldown = Math.max(0, state.playerSwingCooldown - dt);
+    if (state.parryCooldown > 0) state.parryCooldown = Math.max(0, state.parryCooldown - dt);
 
+    updateMovement(dt);
     updateFighterAnimations(dt);
 
     if (state.phase === 'intro') {
@@ -1824,6 +2256,7 @@ import * as THREE from 'three';
     updateThrowerVanish(dt);
     updateReticle(dt);
     updateParryHalo(dt);
+    updateAimRing(dt);
     updateParticles(dt);
     updateCamera(dt);
     updateDynamicHud();
@@ -1831,42 +2264,78 @@ import * as THREE from 'three';
   }
 
   /* ---------------------------------------------------------------------
-     Player input
+     Player input: movement, aiming, parrying, pause
      --------------------------------------------------------------------- */
+
+  function resetJoystickVisual() {
+    if (dom.stick) dom.stick.classList.remove('is-active');
+    if (dom.stickKnob) {
+      dom.stickKnob.style.setProperty('--kx', '0px');
+      dom.stickKnob.style.setProperty('--ky', '0px');
+    }
+  }
+
+  function clearMoveInputs() {
+    state.moveKeys = { up: false, down: false, left: false, right: false };
+    state.joyX = 0;
+    state.joyZ = 0;
+    state.joyPointer = null;
+    resetJoystickVisual();
+  }
+
+  function updateJoystickFromEvent(event) {
+    if (!dom.stickBase || !dom.stickKnob) return;
+    const rect = dom.stickBase.getBoundingClientRect();
+    const max = Math.max(18, rect.width * 0.27);
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = (event.clientX - cx) / max;
+    let dy = (event.clientY - cy) / max;
+    const len = Math.hypot(dx, dy);
+    if (len > 1) {
+      dx /= len;
+      dy /= len;
+    }
+    state.joyX = dx;
+    state.joyZ = dy;
+    dom.stickKnob.style.setProperty('--kx', `${dx * max}px`);
+    dom.stickKnob.style.setProperty('--ky', `${dy * max}px`);
+  }
 
   function attemptParry() {
     if (!state.active || state.paused || state.phase === 'gameover' || state.phase === 'idle' || state.phase === 'intro') return false;
     ensureAudio();
-    if (state.playerSwingCooldown > 0.01) return false;
+    if (state.parryCooldown > 0.001) return false;
     const player = state.player;
     if (!player || !player.alive) return false;
     const ball = state.ball;
+    let success = false;
     if (state.phase === 'flight' && ball.active && ball.target === player) {
       const dist = ball.pos.distanceTo(player.chestPos);
       const tti = dist / Math.max(0.01, ball.speed);
       if (tti <= CONFIG.parryWindow) {
         parryBall(player);
-        return true;
+        success = true;
+      } else {
+        swingFighter(player);
+        setBanner('Too early! Wait for the ring to close…', 'warn');
+        sfx.whiff();
       }
+    } else {
+      // Flavour swing when nothing is coming at you — still starts the cooldown.
       swingFighter(player);
-      state.playerSwingCooldown = 0.3;
-      setBanner('Too early! Wait for the ring to close…', 'warn');
       sfx.whiff();
-      updateDynamicHud(true);
-      return false;
+      if (state.phase === 'waiting' || state.phase === 'windup') setBanner('Swing! Wait for the ball to come to you.', '');
     }
-    // Flavour swing when nothing is coming at you.
-    swingFighter(player);
-    state.playerSwingCooldown = 0.28;
-    sfx.whiff();
-    if (state.phase === 'waiting' || state.phase === 'windup') setBanner('Swing! Wait for the ball to come to you.', '');
+    state.parryCooldown = CONFIG.parryCooldown;
     updateDynamicHud(true);
-    return false;
+    return success;
   }
 
   function pauseGame() {
     if (!state.active || state.paused || state.phase === 'gameover' || state.phase === 'idle') return false;
     state.paused = true;
+    clearMoveInputs();
     dom.pause.hidden = false;
     void dom.pause.offsetWidth;
     dom.pause.classList.add('is-visible');
@@ -1909,14 +2378,39 @@ import * as THREE from 'three';
       return;
     }
     if (state.paused) return;
+    if (state.phase === 'gameover' || state.phase === 'idle') return;
+
+    const move = MOVE_KEY_MAP[event.code];
+    if (move) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      state.moveKeys[move] = true;
+      return;
+    }
+    if (event.code === 'KeyQ' || event.code === 'KeyE') {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      if (!event.repeat) {
+        ensureAudio();
+        cycleAim(event.code === 'KeyE' ? 1 : -1);
+      }
+      return;
+    }
     if (event.code === 'Space' || event.code === 'Enter') {
       if (event.target instanceof Element && event.target.closest('button')) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (state.phase === 'gameover' || state.phase === 'idle') return;
       event.preventDefault();
       if (event.repeat) return;
       attemptParry();
     }
+  }
+
+  function onKeyUp(event) {
+    if (!state.active) return;
+    const move = MOVE_KEY_MAP[event.code];
+    if (!move) return;
+    state.moveKeys[move] = false;
+    event.preventDefault();
   }
 
   function bindEvents() {
@@ -1959,7 +2453,80 @@ import * as THREE from 'three';
       dom.muteBtn.blur();
     });
 
+    if (dom.difficulty) {
+      dom.difficulty.addEventListener('click', (event) => {
+        const btn = event.target instanceof Element ? event.target.closest('button[data-difficulty]') : null;
+        if (!btn) return;
+        event.preventDefault();
+        ensureAudio();
+        setDifficulty(btn.dataset.difficulty);
+        btn.blur();
+      });
+    }
+
+    if (dom.aimPrev) {
+      dom.aimPrev.addEventListener('click', (event) => {
+        event.preventDefault();
+        ensureAudio();
+        cycleAim(-1);
+        dom.aimPrev.blur();
+      });
+    }
+    if (dom.aimNext) {
+      dom.aimNext.addEventListener('click', (event) => {
+        event.preventDefault();
+        ensureAudio();
+        cycleAim(1);
+        dom.aimNext.blur();
+      });
+    }
+    if (dom.roster) {
+      dom.roster.addEventListener('click', (event) => {
+        const card = event.target instanceof Element ? event.target.closest('.bb-roster-card') : null;
+        if (!card) return;
+        event.preventDefault();
+        ensureAudio();
+        setAimTarget(card.dataset.fighter, true);
+        card.blur();
+      });
+    }
+
+    if (dom.stick) {
+      dom.stick.addEventListener('pointerdown', (event) => {
+        if (!state.active || state.paused || state.phase === 'gameover' || state.phase === 'idle') return;
+        event.preventDefault();
+        event.stopPropagation();
+        ensureAudio();
+        state.joyPointer = event.pointerId;
+        dom.stick.classList.add('is-active');
+        try {
+          dom.stick.setPointerCapture(event.pointerId);
+        } catch {
+          /* best-effort capture */
+        }
+        updateJoystickFromEvent(event);
+      });
+      dom.stick.addEventListener('pointermove', (event) => {
+        if (state.joyPointer !== event.pointerId) return;
+        event.preventDefault();
+        event.stopPropagation();
+        updateJoystickFromEvent(event);
+      });
+      const endJoy = (event) => {
+        if (state.joyPointer !== event.pointerId) return;
+        state.joyPointer = null;
+        state.joyX = 0;
+        state.joyZ = 0;
+        resetJoystickVisual();
+      };
+      dom.stick.addEventListener('pointerup', endJoy);
+      dom.stick.addEventListener('pointercancel', endJoy);
+      dom.stick.addEventListener('lostpointercapture', endJoy);
+    }
+
     window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', clearMoveInputs);
     window.addEventListener('resize', resizeRenderer);
   }
 
@@ -1984,6 +2551,7 @@ import * as THREE from 'three';
         state.rafId = 0;
       }
       state.paused = false;
+      clearMoveInputs();
       if (dom.pause) {
         dom.pause.classList.remove('is-visible');
         dom.pause.hidden = true;
@@ -2016,6 +2584,18 @@ import * as THREE from 'three';
       playerMaxHp: player ? player.maxHp : CONFIG.playerHp,
       playerAlive: Boolean(player && player.alive),
       aliveCount: state.fighters.filter((f) => f.alive).length,
+      difficulty: state.difficulty,
+      difficultyLabel: currentDifficulty().label,
+      difficultySkill: currentDifficulty().skill,
+      aimTargetId: currentAimTarget() ? state.aimTargetId : null,
+      aimTargetName: currentAimTarget() ? currentAimTarget().name : null,
+      parryCooldown: +state.parryCooldown.toFixed(3),
+      parryReady: state.parryCooldown <= 0.001,
+      moveKeys: { ...state.moveKeys },
+      joystick: { x: +state.joyX.toFixed(3), z: +state.joyZ.toFixed(3) },
+      moveRadius: CONFIG.moveRadius,
+      centerKeepOut: CONFIG.centerKeepOut,
+      ballSpeedStep: CONFIG.ballSpeedStep,
       fighters: state.fighters.map((f) => ({
         id: f.def.id,
         name: f.def.name,
@@ -2026,6 +2606,10 @@ import * as THREE from 'three';
         parries: f.parries,
         swinging: f.swingT >= 0,
         willParry: f.parryPlan ? Boolean(f.parryPlan.willParry) : null,
+        x: +f.posX.toFixed(3),
+        z: +f.posZ.toFixed(3),
+        radius: +Math.hypot(f.posX, f.posZ).toFixed(3),
+        moving: Boolean(f.moving),
       })),
       thrower: {
         visible: Boolean(state.thrower.group && state.thrower.group.visible),
@@ -2051,10 +2635,11 @@ import * as THREE from 'three';
         isPlayer: incomingPlayer,
         timeToImpact: +timeToImpact.toFixed(3),
         window: CONFIG.parryWindow,
-        canParry: incomingPlayer && timeToImpact <= CONFIG.parryWindow,
+        inWindow: incomingPlayer && timeToImpact <= CONFIG.parryWindow,
+        canParry: incomingPlayer && timeToImpact <= CONFIG.parryWindow && state.parryCooldown <= 0.001,
+        parryCooldown: +state.parryCooldown.toFixed(3),
       },
       reticleTargetId: state.reticleTargetId,
-      playerSwingCooldown: +state.playerSwingCooldown.toFixed(3),
       stats: { ...state.stats },
       result: state.result ? { ...state.result } : null,
       debug: {

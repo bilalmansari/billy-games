@@ -969,17 +969,39 @@
     grid-area: actions;
   }
 
-  .bb-banner {
+  .bb-center-stack {
     grid-area: banner;
+    width: 100%;
+    max-width: 100%;
+    gap: 4px;
+  }
+
+  .bb-banner {
+    grid-area: auto;
     justify-self: center;
     max-width: 100%;
-    padding: 8px 14px;
-    font-size: 12px;
+    padding: 7px 13px;
+    font-size: 11.5px;
     border-radius: 16px;
   }
 
+  .bb-difficulty-row {
+    padding: 2px 3px 2px 8px;
+    gap: 4px;
+  }
+
+  .bb-difficulty button {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .bb-difficulty-desc {
+    display: none;
+  }
+
   .bb-roster {
-    margin-top: 6px;
+    margin-top: 4px;
     gap: 4px;
   }
 
@@ -1006,6 +1028,21 @@
   .bb-incoming {
     top: 50%;
   }
+
+  .bb-stick {
+    left: 10px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .bb-stick-base {
+    width: 86px;
+    height: 86px;
+  }
+
+  .bb-stick-knob {
+    width: 38px;
+    height: 38px;
+  }
 }
 
 @media (max-width: 420px) {
@@ -1013,6 +1050,51 @@
     padding: 7px 9px 8px;
     gap: 4px;
     border-radius: 15px;
+  }
+
+  .bb-aim-row {
+    padding: 1px 3px 1px 6px;
+    gap: 2px;
+  }
+
+  .bb-aim-name {
+    min-width: 30px;
+    font-size: 10px;
+  }
+
+  .bb-aim-step {
+    width: 18px;
+    height: 18px;
+    font-size: 12.5px;
+  }
+
+  .bb-difficulty-row {
+    padding: 2px 2px 2px 7px;
+    gap: 3px;
+  }
+
+  .bb-difficulty-label {
+    font-size: 8px;
+  }
+
+  .bb-difficulty button {
+    height: 27px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .bb-stick-base {
+    width: 78px;
+    height: 78px;
+  }
+
+  .bb-stick-knob {
+    width: 34px;
+    height: 34px;
+  }
+
+  .bb-stick-label {
+    font-size: 8px;
   }
 
   .bb-heart {
@@ -1119,11 +1201,36 @@
     grid-area: auto;
   }
 
+  .bb-center-stack {
+    grid-area: auto;
+    max-width: min(520px, 52vw);
+    gap: 3px;
+  }
+
   .bb-banner {
     grid-area: auto;
     align-self: start;
-    padding: 7px 12px;
-    font-size: 11px;
+    padding: 6px 11px;
+    font-size: 10.5px;
+  }
+
+  .bb-difficulty-row {
+    padding: 1px 3px 1px 7px;
+    gap: 4px;
+  }
+
+  .bb-difficulty button {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 9.5px;
+  }
+
+  .bb-difficulty-desc {
+    display: none;
+  }
+
+  .bb-aim-row {
+    padding: 1px 3px 1px 6px;
   }
 
   .bb-heart {
@@ -1154,6 +1261,29 @@
   }
 
   .bb-parry-sub {
+    display: none;
+  }
+
+  .bb-parry-cd {
+    font-size: 18px;
+  }
+
+  .bb-stick {
+    left: 10px;
+    bottom: 8px;
+  }
+
+  .bb-stick-base {
+    width: 78px;
+    height: 78px;
+  }
+
+  .bb-stick-knob {
+    width: 34px;
+    height: 34px;
+  }
+
+  .bb-stick-label {
     display: none;
   }
 
@@ -1239,5 +1369,328 @@
   .bb-over-card,
   .bb-banner {
     transition: none;
+  }
+}
+
+/* ======================================================================
+   Movement joystick, aim selector, difficulty UI, cooldown and aim markers
+   ====================================================================== */
+
+.bb-center-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-self: center;
+  align-self: start;
+  gap: 5px;
+  max-width: min(560px, 48vw);
+}
+
+.bb-center-stack .bb-banner {
+  max-width: 100%;
+}
+
+.bb-difficulty-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 9px;
+  pointer-events: auto;
+  background: rgba(8, 13, 38, 0.74);
+  border: 1px solid rgba(130, 168, 255, 0.24);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.bb-difficulty-label {
+  color: #9ab0e6;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bb-difficulty {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bb-difficulty button {
+  height: 26px;
+  padding: 0 9px;
+  color: #b9c8ef;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.bb-difficulty button:hover {
+  color: #fff;
+}
+
+.bb-difficulty button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+
+.bb-difficulty button.is-active {
+  color: #0b1026;
+  background: #8fe9ff;
+  box-shadow: 0 4px 10px -6px rgba(143, 233, 255, 0.8);
+}
+
+.bb-difficulty button[data-difficulty="easy"].is-active {
+  background: #86efac;
+}
+
+.bb-difficulty button[data-difficulty="medium"].is-active {
+  background: #fde68a;
+}
+
+.bb-difficulty button[data-difficulty="hard"].is-active {
+  background: #fdba74;
+}
+
+.bb-difficulty button[data-difficulty="impossible"].is-active {
+  background: #fca5a5;
+}
+
+.bb-difficulty-desc {
+  color: #a9b9e6;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.bb-aim-row {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 3px;
+  padding: 2px 4px 2px 7px;
+  background: rgba(95, 230, 255, 0.09);
+  border: 1px solid rgba(95, 230, 255, 0.26);
+  border-radius: 999px;
+}
+
+.bb-aim-label {
+  margin-right: 2px;
+  color: #8fb4ff;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.bb-aim-name {
+  min-width: 34px;
+  color: #ffe066;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-align: center;
+}
+
+.bb-aim-step {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: #dbe6ff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bb-aim-step:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.bb-aim-step:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Interactive roster cards double as aim buttons. */
+.bb-roster-card {
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bb-roster-card.is-player {
+  cursor: default;
+}
+
+.bb-roster-card.is-out {
+  cursor: default;
+  pointer-events: none;
+}
+
+.bb-roster-card:not(.is-player):not(.is-out):hover {
+  border-color: rgba(255, 224, 102, 0.65);
+  filter: brightness(1.1);
+}
+
+.bb-roster-card:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.bb-roster-aim {
+  display: none;
+  color: #ffe066;
+  font-size: 11px;
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(255, 224, 102, 0.8);
+}
+
+.bb-roster-card.is-aim {
+  border-color: #ffe066;
+  box-shadow:
+    0 0 0 2px rgba(255, 224, 102, 0.32),
+    0 0 16px rgba(255, 200, 80, 0.45);
+}
+
+.bb-roster-card.is-aim .bb-roster-aim {
+  display: inline;
+}
+
+/* Deflect cooldown overlay on the parry button. */
+.bb-parry {
+  position: relative;
+}
+
+.bb-parry-cd {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: none;
+  place-items: center;
+  color: #fff;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  background: rgba(4, 8, 24, 0.76);
+  border-radius: 50%;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.bb-parry.is-cooling .bb-parry-cd {
+  display: grid;
+}
+
+.bb-incoming.is-cooling {
+  background: rgba(74, 16, 16, 0.74);
+  border-color: rgba(255, 140, 120, 0.75);
+  animation: none;
+}
+
+.bb-incoming.is-cooling .bb-incoming-kicker {
+  color: #ffb4a8;
+}
+
+.bb-incoming.is-cooling .bb-incoming-text {
+  color: #ffe2dc;
+  text-shadow: 0 0 18px rgba(255, 110, 90, 0.6);
+}
+
+/* Touch movement joystick (shown on phones / touch screens). */
+.bb-stick {
+  position: absolute;
+  left: 14px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 8;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bb-stick-base {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  background: rgba(8, 13, 38, 0.62);
+  border: 1.5px solid rgba(130, 168, 255, 0.42);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.45),
+    0 10px 22px -12px rgba(0, 0, 0, 0.85);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  touch-action: none;
+}
+
+.bb-stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  background: radial-gradient(circle at 34% 28%, #9ff3ff, #2b7dff 58%, #1a2a88);
+  border: 1.5px solid rgba(200, 240, 255, 0.75);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 6px 12px -5px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  transform: translate(-50%, -50%) translate(var(--kx, 0px), var(--ky, 0px));
+}
+
+.bb-stick.is-active .bb-stick-base {
+  border-color: rgba(95, 230, 255, 0.9);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(95, 230, 255, 0.18),
+    0 0 22px rgba(95, 230, 255, 0.35);
+}
+
+.bb-stick-label {
+  color: #9fb4e8;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+@media (pointer: coarse), (max-width: 760px), (max-height: 540px) {
+  .bb-stick {
+    display: flex;
   }
 }
